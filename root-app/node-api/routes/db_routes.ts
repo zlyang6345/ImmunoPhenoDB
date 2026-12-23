@@ -14,6 +14,7 @@ import {idCLs,
         convertCellType,
         databaseStatistics,
         antibodiesTable,
+        databaseOverview,
         antibodyPanelReference,
         findAbsWeb,
         plotAbsWeb,
@@ -29,6 +30,7 @@ router.get('/tissues', tissues)
 router.get('/experiments', experiments)
 router.get('/databasestatistics', databaseStatistics)
 router.get('/antibodiestable', antibodiesTable)
+router.get('/databaseoverview', databaseOverview)
 
 router.post('/findabs', findAbs)
 router.post('/plotabs', plotAbs)

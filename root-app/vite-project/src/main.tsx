@@ -2,7 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.tsx'
 import './index.css'
-import 'bootstrap/dist/css/bootstrap.min.css';
+// No Bootstrap CSS: the top bar is MUI now (NavBar.tsx), and Bootstrap's global styles fought the MUI theme
 import ReactGA from 'react-ga4'
 
 // Initialize Google Analytics with your Measurement ID

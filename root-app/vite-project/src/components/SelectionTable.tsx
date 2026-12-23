@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react'
+import { TABLE_STYLE } from './ui/tableStyle';   // the site's table look (no own border, tinted header)
+import { Box as LayoutBox } from '@mui/material';
+import AddIcon from '@mui/icons-material/Add';
 
 import { 
     Button, 
@@ -103,6 +106,7 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
   return (
     <div>
     <MaterialReactTable
+      {...TABLE_STYLE}
       columns={searchColumns}
       data={searchResults}
       enableRowSelection
@@ -115,15 +119,18 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
       }}
     />
 
+    {/* right-aligned under the table: adds the ticked rows to "Your query" */}
+    <LayoutBox sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1.5 }}>
     <Button 
-        sx={{ mt: 1, mr: 1 }} 
         type="submit" 
         variant="contained"
         color="primary" 
+        startIcon={<AddIcon />}
         disabled={Object.keys(rowSelection).length === 0 ? true : false} 
         onClick={handleAddButton}>
-            Add
+            Add selected to query
     </Button>
+    </LayoutBox>
     </div>
   );
 }

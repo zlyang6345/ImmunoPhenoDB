@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect } from 'react'
+import { TABLE_STYLE } from './ui/tableStyle';   // the site's table look (no own border, tinted header)
 import {
     MaterialReactTable,
     type MRT_ColumnDef,
@@ -72,12 +73,12 @@ const TissuesTable = ({setTissueRows}: {setTissueRows: any}) => {
         {
             accessorKey: 'idBTO',
             header: 'Tissue ID',
-            size: 200
+            size: 140      // narrow enough for the left column on a 1024-1280 px window
         },
         {
             accessorKey: 'tissueName',
             header: 'Tissue Name',
-            size: 300
+            size: 260
         }
     ],
     [],
@@ -130,14 +131,17 @@ const TissuesTable = ({setTissueRows}: {setTissueRows: any}) => {
   }, [rowSelection])
 
   return (
-    <div style={{backgroundColor: 'white'}}>
+    <div>
         <MaterialReactTable
+            {...TABLE_STYLE}
             data={tissues}
             columns={tissuesColumns}
             enableRowSelection
             enableColumnResizing
+            positionToolbarAlertBanner="bottom" // "9 of 9 row(s) selected" below the table: on top it covered the toolbar icons of a narrow column
+            renderBottomToolbarCustomActions={() => null} // shows nothing; makes MRT give the banner its own row instead of laying it over the page controls
             onRowSelectionChange={setRowSelection}
-            initialState={{pagination: { pageSize: 10, pageIndex: 0}}} // make tissues view 10 results at a time
+            initialState={{density: 'compact', pagination: { pageSize: 10, pageIndex: 0}}} // make tissues view 10 results at a time; compact rows
             muiToolbarAlertBannerProps={
                 isError
                   ? {

@@ -7,6 +7,10 @@ import CSS from 'csstype'
 
 // import './css/plotly.css'
 import PlotlyLoad from './PlotlyLoad';
+import { BRAND, FONT_FAMILY } from '../theme';
+
+// Look of every box: near-black outline and median, light grey fill (as the bar charts of the home page)
+const BOX_STYLE = { marker: { color: '#1f1f1f' }, line: { color: '#1f1f1f', width: 1.5 }, fillcolor: '#e6e6e6' };
 
 interface SummaryStatistics_antibodies {
     idAntibody: string;
@@ -37,6 +41,7 @@ const Boxplot_antibodies = memo(({ data }: BoxplotProps_antibodies) => {
         mean: item.mean,
         boxpoints: false, // Hide individual points
         hoverinfo: 'all',
+        ...BOX_STYLE,     // one colour for every box (the site's minimal style)
       }));
   
       const layout = {
@@ -50,14 +55,16 @@ const Boxplot_antibodies = memo(({ data }: BoxplotProps_antibodies) => {
           title: 'Normalized Values',
           automargin: true, 
         },
-        width: 1300,
+        autosize: true,   // width = the column (no fixed width: follows the screen)
         height: 700,
+        showlegend: false,   // every box has the same colour; the x axis names them
+        font: { family: FONT_FAMILY, color: BRAND.ink },
       };
   
-      Plotly.newPlot('boxplot_antibodies', plotData as any, layout);
+      Plotly.newPlot('boxplot_antibodies', plotData as any, layout, { responsive: true });
     }, [data]);
   
-    return <div id="boxplot_antibodies" />;
+    return <div id="boxplot_antibodies" style={{ width: '100%' }} />;
   });
 
 interface SummaryStatistics_celltypes {
@@ -89,6 +96,7 @@ const Boxplot_celltypes = memo(({ data }: BoxplotProps_celltypes) => {
         mean: item.mean,
         boxpoints: false, // Hide individual points
         hoverinfo: 'all',
+        ...BOX_STYLE,     // one colour for every box (the site's minimal style)
       }));
   
       const layout = {
@@ -102,14 +110,16 @@ const Boxplot_celltypes = memo(({ data }: BoxplotProps_celltypes) => {
           title: 'Normalized Values',
           automargin: true, 
         },
-        width: 1500,
+        autosize: true,   // width = the column (no fixed width: follows the screen)
         height: 700,
+        showlegend: false,   // every box has the same colour; the x axis names them
+        font: { family: FONT_FAMILY, color: BRAND.ink },
       };
   
-      Plotly.newPlot('boxplot_celltypes', plotData as any, layout);
+      Plotly.newPlot('boxplot_celltypes', plotData as any, layout, { responsive: true });
     }, [data]);
   
-    return <div id="boxplot_celltypes" />;
+    return <div id="boxplot_celltypes" style={{ width: '100%' }} />;
   });
 
 

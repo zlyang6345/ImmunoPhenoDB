@@ -10,6 +10,8 @@ import Card from '@mui/material/Card';
 import CardContent from '@mui/material/CardContent';
 import CardHeader from '@mui/material/CardHeader';
 import Typography from '@mui/material/Typography';
+import { InputAdornment, Stack, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import SearchIcon from '@mui/icons-material/Search';
 
 import { default as axios } from "axios";
 
@@ -412,52 +414,48 @@ const RadioSearchField = ({radioValue,
         setErrorField(false)
     }, [textInput])
  
+     // Search type (segmented control) + search box + button in one row; wraps on narrow screens.
+     // The segmented control calls the same handleRadioSelection as the former radio buttons ({ target: { value } }).
      return (
-        <div style={{display: 'flex', backgroundColor: 'white'}}>
-          <div>
-          <Card>
-            <CardContent>
-            <Typography gutterBottom sx={{ color: 'black', fontSize: 18 }}>
-            Search For... </Typography>
-            <FormControl>
-                <RadioGroup
-                  aria-labelledby="demo-radio-buttons-group-label"
-                  defaultValue="Antibodies"
-                  name="radio-buttons-group"
-                  onChange={handleRadioSelection}
-                >
-                  <FormControlLabel value="Antibodies" control={<Radio />} label="Antibodies" />
-                  <FormControlLabel value="Cell Types" control={<Radio />} label="Cell Types" />
-                </RadioGroup>
-            </FormControl>
-            </CardContent>
-          </Card>
-          </div>
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} alignItems={{ sm: 'flex-start' }}>
+          <ToggleButtonGroup
+            exclusive
+            color="primary"
+            value={radioValue}
+            aria-label="Search for"
+            onChange={(_event, value) => { if (value) handleRadioSelection({ target: { value } }) }}
+            sx={{ flexShrink: 0, height: 48, '& .MuiToggleButton-root': { px: 2.25, fontSize: 15 } }}
+          >
+            <ToggleButton value="Antibodies">Antibodies</ToggleButton>
+            <ToggleButton value="Cell Types">Cell types</ToggleButton>
+          </ToggleButtonGroup>
 
-          <div style={{marginLeft: "1em", marginTop: "3em"}}>
-          
-          <TextField 
+          <TextField
+            fullWidth
             error={errorField}
             helperText= {errorField == true ? "Search query cannot be blank" : ""}
-            id="outlined-basic" 
-            placeholder = {radioValue == "Antibodies" ? "CD4, Human, IgM..." : "Monocyte, B cell, Myeloid..."}
+            id="outlined-basic"
+            placeholder = {radioValue == "Antibodies" ? "Search antibodies: CD4, Human, IgM..." : "Search cell types: Monocyte, B cell, Myeloid..."}
             variant="outlined"
             color="primary"
             onChange={handleTextInputChange}
             value={textInput} // we add this in, so that when selectedValue changes, the useEffect can see it, and reset it
             onKeyDown={(e) => e.key == "Enter" && textInput.length !== 0 ? handleSearchButton(e):null}
+            InputProps={{
+              startAdornment: <InputAdornment position="start"><SearchIcon sx={{ color: 'text.secondary' }} /></InputAdornment>,
+              sx: { height: 48, backgroundColor: '#fff' },
+            }}
           />
-          <Button 
-            sx={{ mt: 1, mr: 1, ml: 1}} 
-            type="submit" 
-            variant="contained" 
-            disabled={!textInput || runDisabled} 
-            onClick={handleSearchButton}>
+          <Button
+            type="submit"
+            variant="contained"
+            size="large"
+            disabled={!textInput || runDisabled}
+            onClick={handleSearchButton}
+            sx={{ height: 48, px: 3.5, flexShrink: 0 }}>
                 Search
           </Button>
-          </div>
-
-        </div>
+        </Stack>
      )
 }
 

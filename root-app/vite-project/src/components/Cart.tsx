@@ -1,4 +1,8 @@
 import React, { useCallback, useMemo, useState, useEffect } from 'react'
+import { TABLE_STYLE } from './ui/tableStyle';   // the site's table look (no own border, tinted header)
+import { Box as LayoutBox } from '@mui/material';
+import PlayArrowIcon from '@mui/icons-material/PlayArrow';
+import ClearAllIcon from '@mui/icons-material/ClearAll';
 
 import { 
     Button, 
@@ -518,8 +522,9 @@ const Cart = ({cartData,
 
   return (
     <div>
-      <div style={{backgroundColor: 'white'}}>
+      <div>
         <MaterialReactTable
+          {...TABLE_STYLE}
           displayColumnDefOptions={{
             'mrt-row-actions': {
               muiTableHeadCellProps: {
@@ -548,27 +553,29 @@ const Cart = ({cartData,
           />
       </div>
     
-    <div>
+    {/* Clear on the left, Run (the main action) on the right */}
+    <LayoutBox sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mt: 1.5 }}>
     <Button 
-    sx={{ mt: 1, mr: 1 }} 
     type="submit" 
-    variant="contained"
+    variant="outlined"
     color="error" 
+    startIcon={<ClearAllIcon />}
     onClick={handleClearAll}
     disabled={Object.keys(cartData).length === 0 ? true : false}>
         Clear
     </Button>
 
     <Button
-    sx={{ mt: 1, mr: 1 }} 
     type="submit" 
     variant="contained" 
-    color="success"
+    color="primary"
+    size="large"
+    startIcon={<PlayArrowIcon />}
     onClick={handleRunLMM}
     disabled={runDisabled}>
-        Run
+        Run model
     </Button>
-    </div>
+    </LayoutBox>
   </div>
   )
 }

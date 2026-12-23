@@ -6,17 +6,18 @@ import Cart from './Cart';
 import ModelResultsTable from './ModelResultsTable';
 import ModelResultsPlot from './ModelResultsPlot';
 
-import {
-  AppBar,
-  Toolbar,
-  Typography,
-  Box,
-  CssBaseline,
-  Grid, // Import Grid
-  Stack, // Stack is useful for vertical arrangement within columns
-  Paper, // Use Paper for simple text sections too
-  Link
-} from '@mui/material';
+import { Box, Grid, Stack } from '@mui/material';
+import { InfoNote, PageBody, PageHeader, SectionCard, StepNumber } from './ui/PageParts';
+
+/*
+Search page (/search): the linear mixed effects model of ImmunoPheno, in four steps (the cards are numbered):
+  1 Choose tissues (TissuesTable)   2 Search antibodies or cell types (RadioSearchField + SelectionTable)
+  3 Your query (Cart: Clear, Run)   4 Results (ModelResultsTable), then the expression plot (ModelResultsPlot)
+The state below is shared by these components; only the layout of this page changed in 2026-12.
+*/
+
+// The four steps of a search, shown in the page header
+const SEARCH_STEPS = ['Choose tissues', 'Search antibodies or cell types', 'Add them to your query', 'Run the model'];
 
 const MainPage = () => {
 
@@ -203,277 +204,138 @@ interface CellTypeCart {
 //         setCartColumns(CellTypeCart)
 //       }
 //  }, [radioValue]) //dependency array, useEffect will execute whatever when this array changes
-const appBarHeight: number = 64; // Standard AppBar height
-
   return (
-    <div>
-        {/* <div>
-            <TissuesTable 
-              setTissueRows={setTissueRows}
-            />
-        </div>
-        <br></br>
-        <div>
-            <RadioSearchField 
-              radioValue={radioValue}
-              setRadioValue={setRadioValue}
-              setSearchQuery={setSearchQuery}
-              setSearchResults={setSearchResults}
-              setSearchColumns={setSearchColumns}
-              setSearchIsLoading={setSearchIsLoading}
-              setCartColumns={setCartColumns}
-              setModelColumns={setModelColumns}
-              setModelResults={setModelResults}
-              setModelAbKeys={setModelAbKeys}
-
-              setModelResultsDict={setModelResultsDict}
-              setModelPlotResults={setModelPlotResults}
-              setModelPlotResultsDict={setModelPlotResultsDict}
-            />
-        </div>
-        <br></br>
-        <div>
-            <SelectionTable 
-              searchResults={searchResults}
-              searchColumns={searchColumns}
-              searchIsLoading={searchIsLoading}
-              searchRowSelection={searchRowSelection}
-              setSearchRowSelection={setSearchRowSelection}
-              setCartData={setCartData}
-              radioValue={radioValue}
-            />
-        </div>
-        <div>
-            <Cart 
-              cartData={cartData}
-              cartColumns={cartColumns}
-              tissueRows={tissueRows}
-              setCartData={setCartData}
-              setSearchRowSelection={setSearchRowSelection}
-              radioValue={radioValue}
-
-              setEmptyResultsError={setEmptyResultsError}
-
-              setModelColumns={setModelColumns}
-              setModelIsLoading={setModelIsLoading}
-              setModelPlotIsLoading={setModelPlotIsLoading}
-              
-              setModelResults={setModelResults}
-              setModelPlotResults={setModelPlotResults}
-
-              setModelResultsDict={setModelResultsDict}
-              setModelPlotResultsDict={setModelPlotResultsDict}
-              setModelAbKeys={setModelAbKeys}
-              
-            />
-        </div>
-        <br></br>
-        <div>
-            <ModelResultsTable 
-              radioValue={radioValue}
-              modelColumns={modelColumns}
-              modelResults={modelResults}
-              modelIsLoading={modelIsLoading}
-              
-              emptyResultsError={emptyResultsError}
-              setEmptyResultsError={setEmptyResultsError}
-
-              modelAbKeys={modelAbKeys}
-              tableIndex={tableIndex}
-              setTableIndex={setTableIndex}
-              modelResultsDict={modelResultsDict}
-            />
-        </div>
-        <div>
-            <ModelResultsPlot
-              radioValue={radioValue} 
-              modelPlotResults={modelPlotResults}
-              modelPlotIsLoading={modelPlotIsLoading}
-
-              modelAbKeys={modelAbKeys}
-              tableIndex={tableIndex}
-              modelPlotResultsDict={modelPlotResultsDict}
-              emptyResultsError={emptyResultsError}
-            />
-        </div>
-        <br></br> */}
-        
-
-        {/* Experimental Below */}
-        <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
-        <CssBaseline />
-
-      {/* --- Navigation Bar (NavBar.tsx equivalent) IGNORE for now --- */}
-      
-
-      {/* --- Main Content Area (Below AppBar) --- */}
-      <Box
-        component="main"
-        sx={{
-          flexGrow: 2, // Takes remaining vertical space
-          pt: `${appBarHeight}px`, // Start content below AppBar (padding-top)
-          p: 3 // Add overall padding around the grid content
-        }}
+    <Box>
+      {/* ---------- header: what the search does and its four steps ---------- */}
+      <PageHeader
+        compact
+        eyebrow="Search"
+        title="Find antibodies and cell types"
+        description={<>
+          A linear mixed effects model finds antibodies that mark one or more cell populations (when you search by
+          cell type), or cell types marked by one or more antibodies (when you search by antibody).
+        </>}
       >
-        {/* --- The Grid Container --- */}
-        {/* 'container' defines this Box as the grid container */}
-        {/* 'spacing' adds space *between* grid items */}
-        <Grid container spacing={3} sx={{justifyContent: "center"}}>
-          {/* --- Left Column (Querying) --- */}
-          {/* 'item' defines this as a grid item */}
-          {/* 'xs={12}' makes it full width on extra-small screens (stacking) */}
-          {/* 'md={6}' makes it half width on medium screens and up */}
-          {/* Ignore above and use a static width for the left column Grid, which is a Grid item */}
-          {/* <Grid item  style={{width: "700px"}}> */}
-          <Grid item >
-             {/* Use Stack for vertical arrangement within this column */}
-            <Stack spacing={3}> {/* Add vertical spacing between elements in this column */}
-              {/* <Typography variant="h5" component="h2" gutterBottom>
-                Step 1: Specify Criteria
-              </Typography> */}
-              {/* <TissuesTablePlaceholder /> */}
-              <TissuesTable 
-              setTissueRows={setTissueRows}
+        {/* the four steps as one quiet line: (1) Choose tissues  (2) ... */}
+        <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={3} rowGap={1.5}>
+          {SEARCH_STEPS.map((step, i) => (
+            <Stack key={step} direction="row" spacing={1} alignItems="center" sx={{ fontSize: 15, color: 'text.secondary' }}>
+              <StepNumber n={i + 1} />
+              <span>{step}</span>
+            </Stack>
+          ))}
+        </Stack>
+      </PageHeader>
+
+      <PageBody>
+        {/* Wide screens: steps 1 | 2 in the first row, 3 | 4 in the second. Narrow screens: 1, 2, 3, 4 stacked.
+            The two cards of a row have the same height (sx height 100%; the row stretches its items). */}
+        <Grid container spacing={3} alignItems="stretch">
+          <Grid item xs={12} md={5} xl={4} sx={{ minWidth: 0 }}>
+            <SectionCard step={1} title="Choose tissues" subtitle="The model uses the cells of the ticked tissues. At least one must be ticked." sx={{ height: '100%' }}>
+              <TissuesTable setTissueRows={setTissueRows} />
+            </SectionCard>
+          </Grid>
+
+          <Grid item xs={12} md={7} xl={8} sx={{ minWidth: 0 }}>
+            <SectionCard step={2} title="Search the database" subtitle="Pick what to search, type a phrase, then tick the rows you want." sx={{ height: '100%' }}>
+              <Stack spacing={2}>
+                <RadioSearchField
+                  radioValue={radioValue}
+                  setRadioValue={setRadioValue}
+                  setSearchQuery={setSearchQuery}
+                  setSearchResults={setSearchResults}
+                  setSearchColumns={setSearchColumns}
+                  setSearchIsLoading={setSearchIsLoading}
+                  setCartColumns={setCartColumns}
+                  setModelColumns={setModelColumns}
+                  setModelResults={setModelResults}
+                  setModelAbKeys={setModelAbKeys}
+                  setModelResultsDict={setModelResultsDict}
+                  setModelPlotResults={setModelPlotResults}
+                  setModelPlotResultsDict={setModelPlotResultsDict}
+                />
+                <SelectionTable
+                  searchResults={searchResults}
+                  searchColumns={searchColumns}
+                  searchIsLoading={searchIsLoading}
+                  searchRowSelection={searchRowSelection}
+                  setSearchRowSelection={setSearchRowSelection}
+                  setCartData={setCartData}
+                  radioValue={radioValue}
+                />
+              </Stack>
+            </SectionCard>
+          </Grid>
+
+          <Grid item xs={12} md={5} xl={4} sx={{ minWidth: 0 }}>
+            <SectionCard step={3} title="Your query" subtitle={`The ${radioValue === 'Antibodies' ? 'antibodies' : 'cell types'} you added. Run the model on them.`} sx={{ height: '100%' }}>
+              <Cart
+                cartData={cartData}
+                cartColumns={cartColumns}
+                tissueRows={tissueRows}
+                setCartData={setCartData}
+                setSearchRowSelection={setSearchRowSelection}
+                radioValue={radioValue}
+                setEmptyResultsError={setEmptyResultsError}
+                setModelColumns={setModelColumns}
+                setModelIsLoading={setModelIsLoading}
+                setModelPlotIsLoading={setModelPlotIsLoading}
+                setModelResults={setModelResults}
+                setModelPlotResults={setModelPlotResults}
+                setModelResultsDict={setModelResultsDict}
+                setModelPlotResultsDict={setModelPlotResultsDict}
+                setModelAbKeys={setModelAbKeys}
               />
-              {/* <CartPlaceholder /> */}
-              <Cart 
-              cartData={cartData}
-              cartColumns={cartColumns}
-              tissueRows={tissueRows}
-              setCartData={setCartData}
-              setSearchRowSelection={setSearchRowSelection}
-              radioValue={radioValue}
-
-              setEmptyResultsError={setEmptyResultsError}
-
-              setModelColumns={setModelColumns}
-              setModelIsLoading={setModelIsLoading}
-              setModelPlotIsLoading={setModelPlotIsLoading}
-              
-              setModelResults={setModelResults}
-              setModelPlotResults={setModelPlotResults}
-
-              setModelResultsDict={setModelResultsDict}
-              setModelPlotResultsDict={setModelPlotResultsDict}
-              setModelAbKeys={setModelAbKeys}
-              
-            />
-            </Stack>
+            </SectionCard>
           </Grid>
 
-          {/* --- Right Column (Results) --- */}
-          <Grid item xs={14} md={6}>
-            <Stack spacing={3}> {/* Add vertical spacing between elements in this column */}
-               {/* <Typography variant="h5" component="h2" gutterBottom>
-                 Title: Results
-               </Typography> */}
-               {/* <RadioSearchFieldPlaceholder /> */}
-
-               <Paper elevation={1} sx={{ p: 2, backgroundColor: '#f5f5f5' }}>
-                  <Typography variant="body1">
-                  ImmunoPheno is a computational platform for the design and analysis of immunophenotyping experiments based on existing proteotranscriptomic datasets (CITE-seq, Abseq, REAP-seq). 
-                  The ImmunoPheno database is a relational system containing structured and harmonized data from published reference proteotranscriptomic studies.
-                  This web application allows the user to perform simple queries without needing to install or use the <Link href="https://github.com/CamaraLab/ImmunoPheno">ImmunoPheno</Link> Python package. 
-                  It enables the identification of antibodies tailored to marking specific cell populations, assisting in the design of immunophenotyping experiments.
-                  To begin querying the databse, select either "Antibodies" or "Cell Types" and a search phrase.
-                    </Typography>
-               </Paper>
-               <RadioSearchField 
-              radioValue={radioValue}
-              setRadioValue={setRadioValue}
-              setSearchQuery={setSearchQuery}
-              setSearchResults={setSearchResults}
-              setSearchColumns={setSearchColumns}
-              setSearchIsLoading={setSearchIsLoading}
-              setCartColumns={setCartColumns}
-              setModelColumns={setModelColumns}
-              setModelResults={setModelResults}
-              setModelAbKeys={setModelAbKeys}
-
-              setModelResultsDict={setModelResultsDict}
-              setModelPlotResults={setModelPlotResults}
-              setModelPlotResultsDict={setModelPlotResultsDict}
-            />
-
-               {/* <SelectionTablePlaceholder /> */}
-               {/* Text Explanation 1 */}
-               {/* <ExplanationPlaceholder text="Text: Explain what the values in the Result table mean" /> */}
-               {/* Or use Paper directly: */}
-               <Paper elevation={1} sx={{ p: 2, backgroundColor: '#f5f5f5' }}>
-                  <Typography variant="body1">
-                  This web application implements a linear mixed effects model to identify antibodies that mark one or more cell populations (when searching by cell type) 
-                  or to identify cell types marked by one or more antibodies (when searching by antibody).
-                  To begin, click “Add” to move selected rows to the menu on the left. When setting up your query, at least one tissue must be selected in the left-hand menu. 
-                  Once your selections are made, click “Run” to execute the linear mixed effects model.
-                    </Typography>
-               </Paper>
-               <SelectionTable 
-              searchResults={searchResults}
-              searchColumns={searchColumns}
-              searchIsLoading={searchIsLoading}
-              searchRowSelection={searchRowSelection}
-              setSearchRowSelection={setSearchRowSelection}
-              setCartData={setCartData}
-              radioValue={radioValue}
-            />
-
-               {/* Text Explanation 1 */}
-               {/* <ExplanationPlaceholder text="Text: Explain what the values in the Result table mean" /> */}
-               {/* Or use Paper directly: */}
-               <Paper elevation={1} sx={{ p: 2, backgroundColor: '#f5f5f5' }}>
-                  <Typography variant="body1">
-                    When searching for cell types, antibodies with positive coefficients represent those that are upregulated 
-                    in the cell populations selected in the menu, while those with negative coefficients are downregulated. 
-                    Likewise, when searching for antibodies, cell types with positive coefficients represent those that are marked by the selected antibodies.
-                    </Typography>
-               </Paper>
-
-               {/* <ModelResultsTablePlaceholder /> */}
-               <ModelResultsTable 
-              radioValue={radioValue}
-              modelColumns={modelColumns}
-              modelResults={modelResults}
-              modelIsLoading={modelIsLoading}
-              
-              emptyResultsError={emptyResultsError}
-              setEmptyResultsError={setEmptyResultsError}
-
-              modelAbKeys={modelAbKeys}
-              tableIndex={tableIndex}
-              setTableIndex={setTableIndex}
-              modelResultsDict={modelResultsDict}
-            />
-
-
-               {/* Text Explanation 2 */}
-               {/* <ExplanationPlaceholder text="Text: Explain what the plots in the Result graph mean" /> */}
-               <Paper elevation={1} sx={{ p: 2, backgroundColor: '#f5f5f5' }}>
-                  <Typography variant="body1">
-                  The distribution of normalized antibody expression values is shown in the plot below. 
-                  Antibodies with greater expression in certain cell populations are expected to have higher normalized values. 
-                  The plot is sorted in descending order, from highest to lowest expression levels.
-                  </Typography>
-               </Paper>
-
-               {/* <ModelResultsPlotPlaceholder /> */}
-               <ModelResultsPlot
-              radioValue={radioValue} 
-              modelPlotResults={modelPlotResults}
-              modelPlotIsLoading={modelPlotIsLoading}
-
-              modelAbKeys={modelAbKeys}
-              tableIndex={tableIndex}
-              modelPlotResultsDict={modelPlotResultsDict}
-              emptyResultsError={emptyResultsError}
-            />
-            </Stack>
+          <Grid item xs={12} md={7} xl={8} sx={{ minWidth: 0 }}>
+            <SectionCard step={4} title="Results" subtitle="Coefficients of the linear mixed effects model." sx={{ height: '100%' }}>
+              <Stack spacing={2}>
+                <InfoNote>
+                  When searching for cell types, antibodies with positive coefficients are upregulated in the selected cell
+                  populations, and those with negative coefficients are downregulated. When searching for antibodies,
+                  cell types with positive coefficients are those marked by the selected antibodies.
+                </InfoNote>
+                <ModelResultsTable
+                  radioValue={radioValue}
+                  modelColumns={modelColumns}
+                  modelResults={modelResults}
+                  modelIsLoading={modelIsLoading}
+                  emptyResultsError={emptyResultsError}
+                  setEmptyResultsError={setEmptyResultsError}
+                  modelAbKeys={modelAbKeys}
+                  tableIndex={tableIndex}
+                  setTableIndex={setTableIndex}
+                  modelResultsDict={modelResultsDict}
+                />
+              </Stack>
+            </SectionCard>
           </Grid>
 
-        </Grid> {/* End of Grid Container */}
-      </Box> {/* End of Main Content Area */}
+          <Grid item xs={12} sx={{ minWidth: 0 }}>
+            <SectionCard title="Expression distribution" subtitle="Normalized antibody expression values, highest first.">
+              <Stack spacing={2}>
+                <InfoNote>
+                  Antibodies with greater expression in certain cell populations are expected to have higher normalized
+                  values. The plot is sorted in descending order, from highest to lowest expression.
+                </InfoNote>
+                <ModelResultsPlot
+                  radioValue={radioValue}
+                  modelPlotResults={modelPlotResults}
+                  modelPlotIsLoading={modelPlotIsLoading}
+                  modelAbKeys={modelAbKeys}
+                  tableIndex={tableIndex}
+                  modelPlotResultsDict={modelPlotResultsDict}
+                  emptyResultsError={emptyResultsError}
+                />
+              </Stack>
+            </SectionCard>
+          </Grid>
+        </Grid>
+      </PageBody>
     </Box>
-
-    </div>
   )
 }
 

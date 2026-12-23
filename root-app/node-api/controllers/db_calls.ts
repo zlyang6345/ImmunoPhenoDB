@@ -129,6 +129,21 @@ export const antibodiesTable = async(req: any, res: Response) => {
 }
 
 
+// Summary of the whole database for the "Database contents" page (cached in Redis by flask).
+// ?refresh=true is passed on: flask then builds the summary anew.
+export const databaseOverview = async(req: any, res: Response) => {
+    try{
+        const flask_databaseOverview = await axios.get(`${system_URL}/databaseoverview`, {params: req.query})
+        res.status(200).send(flask_databaseOverview.data)
+    }
+    catch (error) {
+        if (error) {
+            console.log(error)
+            res.status(400).send("Bad request. Error with databaseOverview server request.")
+        }
+    }
+}
+
 export const findAbs = async (req: Request, res: Response) => {
     try {
         console.log("findAbs recieved from client:", req.body)

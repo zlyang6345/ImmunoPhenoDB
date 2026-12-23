@@ -1,4 +1,8 @@
 import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react'
+import { TABLE_STYLE } from './ui/tableStyle';   // the site's table look (no own border, tinted header)
+import { Box as LayoutBox } from '@mui/material';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
+import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import {
     MaterialReactTable,
 } from 'material-react-table';
@@ -220,6 +224,7 @@ const ModelResultsTable = ({radioValue,
     <div>
         <div>
             <MaterialReactTable
+                {...TABLE_STYLE}
                 columns={modelColumns}
                 data={modelData}
                 state={{
@@ -249,22 +254,22 @@ const ModelResultsTable = ({radioValue,
                           //export all data that is currently in the table (ignore pagination, sorting, filtering, etc.)
                           onClick={handleExportDataCSV}
                           startIcon={<FileDownloadIcon />}
-                          variant="contained"
+                          variant="outlined"
                           disabled={modelIsLoading || emptyResultsError || !modelData.length}
                         >
-                          Export As CSV
+                          Export CSV
                         </Button>
               
                         <Button
-                          color="secondary"
+                          color="primary"
                           //export all data that is currently in the table (ignore pagination, sorting, filtering, etc.)
                           onClick={handleExportDataTextFile}
                           startIcon={<FileDownloadIcon />}
-                          variant="contained"
+                          variant="outlined"
                           disabled={modelIsLoading || emptyResultsError || !modelData.length}
                           style={{ marginLeft: '10px' }}
                         >
-                          Export As TXT
+                          Export TXT
                         </Button>
                       </Box>
               
@@ -280,25 +285,24 @@ const ModelResultsTable = ({radioValue,
                   )}
                 />
 
-            <br></br>
-
+            {/* Antibody search: one result table per antibody; step through them (handlers unchanged) */}
             {radioValue === "Antibodies" ?
-            <div>
+            <LayoutBox sx={{ display: 'flex', justifyContent: 'center', gap: 1, mt: 1.5 }}>
               <Button  
-                  sx={{ mt: 1, mr: 1 }} 
                   onClick={handleForwards}
-                  variant="contained"
+                  variant="outlined"
+                  startIcon={<ArrowBackIcon />}
                   disabled={modelAbKeys.length <= 1}>
                       Backward
               </Button>
               <Button 
-                  sx={{ mt: 1, mr: 1 }} 
                   onClick={handleBackwards}
-                  variant="contained"
+                  variant="outlined"
+                  endIcon={<ArrowForwardIcon />}
                   disabled={modelAbKeys.length <= 1}>
                       Forward
               </Button>
-            </div> : <b></b>}
+            </LayoutBox> : <b></b>}
         </div>
     </div>
   )

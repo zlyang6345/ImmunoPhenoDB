@@ -30,6 +30,7 @@ from .engine import (
     get_all_experiments,
     decision_tree_reference_table
 )
+from .database_overview import database_overview
 
 @app.route('/idcls', methods=['GET'])
 def idcls():
@@ -348,6 +349,12 @@ def plotcelltypesweb():
                                    id_CLs=id_CLs)
     
     return result_df.to_json()
+
+@app.route('/databaseoverview', methods=['GET'])
+def databaseoverview():
+    # Summary of the whole database for the "Database contents" page; ?refresh=true skips the cache
+    refresh = request.args.get('refresh', 'false').lower() == 'true'
+    return app.response_class(database_overview(refresh=refresh), mimetype='application/json')
 
 @app.route('/experiments', methods=['GET'])
 def experiments():
