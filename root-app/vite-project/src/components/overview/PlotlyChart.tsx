@@ -12,19 +12,13 @@ Plotly.react() redraws in place when `data` or `layout` change, so a filter chan
 export const COLORS = {
   series: '#1f1f1f',          // the one colour of every bar chart: near-black, as the site's text and buttons (theme.ts)
   deEmphasis: '#d0d0d0',      // bars that are not the selected tissue
+  presence: '#6f6f6f',        // filled cells of a present / absent map (a large area: lighter than the bars)
   textPrimary: BRAND.ink,     // text colours of the site theme (theme.ts)
   textSecondary: BRAND.muted,
   grid: '#e7e7e7',
   axis: '#c2c2c2',
   surface: '#ffffff',
 };
-
-// Sequential grey (one neutral hue, light -> dark, as the site's minimal style): few cells light, many cells near-black
-export const GREY_SCALE: [number, string][] = [
-  [0.0, '#ececec'], [0.17, '#cfcfcf'], [0.33, '#ababab'], [0.5, '#858585'],
-  [0.67, '#5e5e5e'], [0.83, '#383838'], [1.0, '#121212'],
-];
-
 
 /** Axis style: recessive hairline grid and baseline, secondary-ink ticks. `extra` overrides any of it. */
 export function axis(extra: Record<string, unknown> = {}): Record<string, unknown> {

@@ -13,8 +13,8 @@ external links (Documentation, GitHub) on the right. Below 900 px the links move
 
 const PAGES = [
   { label: 'Home', href: '/' },
-  { label: 'Search', href: '/search' },
   { label: 'Cell Ontology', href: '/ontology' },
+  { label: 'Search', href: '/search' },
 ];
 const EXTERNAL = [
   { label: 'Documentation', href: 'https://immunopheno.readthedocs.io/en/main/index.html' },

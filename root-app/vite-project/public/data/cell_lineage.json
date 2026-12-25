@@ -1,0 +1,225 @@
+{
+ "release": "2026-11-13",
+ "lineages": [
+  {
+   "name": "Erythroid or megakaryocyte",
+   "roots": [
+    "CL:0000764",
+    "CL:0000556",
+    "CL:0000233"
+   ]
+  },
+  {
+   "name": "Progenitor or precursor",
+   "roots": [
+    "CL:0008001"
+   ]
+  },
+  {
+   "name": "T cell",
+   "roots": [
+    "CL:0000084"
+   ]
+  },
+  {
+   "name": "NK cell",
+   "roots": [
+    "CL:0000623"
+   ]
+  },
+  {
+   "name": "Innate lymphoid cell",
+   "roots": [
+    "CL:0001065"
+   ]
+  },
+  {
+   "name": "Antibody-secreting cell",
+   "roots": [
+    "CL:0000946"
+   ]
+  },
+  {
+   "name": "B cell",
+   "roots": [
+    "CL:0000236"
+   ]
+  },
+  {
+   "name": "Monocyte",
+   "roots": [
+    "CL:0000576"
+   ]
+  },
+  {
+   "name": "Macrophage",
+   "roots": [
+    "CL:0000235"
+   ]
+  },
+  {
+   "name": "Dendritic cell",
+   "roots": [
+    "CL:0000451"
+   ]
+  },
+  {
+   "name": "Granulocyte or mast cell",
+   "roots": [
+    "CL:0000094",
+    "CL:0000097"
+   ]
+  },
+  {
+   "name": "Other immune cell",
+   "roots": [
+    "CL:0000988"
+   ]
+  },
+  {
+   "name": "Stromal or epithelial cell",
+   "roots": [
+    "CL:0000000"
+   ]
+  },
+  {
+   "name": "Other",
+   "roots": []
+  }
+ ],
+ "lineage_of": {
+  "CL:0000037": "Progenitor or precursor",
+  "CL:0000038": "Erythroid or megakaryocyte",
+  "CL:0000040": "Progenitor or precursor",
+  "CL:0000049": "Progenitor or precursor",
+  "CL:0000050": "Progenitor or precursor",
+  "CL:0000051": "Progenitor or precursor",
+  "CL:0000057": "Stromal or epithelial cell",
+  "CL:0000066": "Stromal or epithelial cell",
+  "CL:0000071": "Stromal or epithelial cell",
+  "CL:0000084": "T cell",
+  "CL:0000097": "Granulocyte or mast cell",
+  "CL:0000115": "Stromal or epithelial cell",
+  "CL:0000192": "Stromal or epithelial cell",
+  "CL:0000232": "Erythroid or megakaryocyte",
+  "CL:0000233": "Erythroid or megakaryocyte",
+  "CL:0000235": "Macrophage",
+  "CL:0000236": "B cell",
+  "CL:0000432": "Stromal or epithelial cell",
+  "CL:0000442": "Dendritic cell",
+  "CL:0000451": "Dendritic cell",
+  "CL:0000545": "T cell",
+  "CL:0000546": "T cell",
+  "CL:0000549": "Erythroid or megakaryocyte",
+  "CL:0000552": "Erythroid or megakaryocyte",
+  "CL:0000553": "Progenitor or precursor",
+  "CL:0000557": "Progenitor or precursor",
+  "CL:0000559": "Progenitor or precursor",
+  "CL:0000576": "Monocyte",
+  "CL:0000583": "Macrophage",
+  "CL:0000623": "NK cell",
+  "CL:0000624": "T cell",
+  "CL:0000625": "T cell",
+  "CL:0000669": "Stromal or epithelial cell",
+  "CL:0000738": "Other immune cell",
+  "CL:0000763": "Other immune cell",
+  "CL:0000765": "Erythroid or megakaryocyte",
+  "CL:0000766": "Other immune cell",
+  "CL:0000767": "Granulocyte or mast cell",
+  "CL:0000768": "Granulocyte or mast cell",
+  "CL:0000775": "Granulocyte or mast cell",
+  "CL:0000784": "Dendritic cell",
+  "CL:0000785": "B cell",
+  "CL:0000786": "Antibody-secreting cell",
+  "CL:0000787": "B cell",
+  "CL:0000788": "B cell",
+  "CL:0000789": "T cell",
+  "CL:0000791": "T cell",
+  "CL:0000792": "T cell",
+  "CL:0000795": "T cell",
+  "CL:0000798": "T cell",
+  "CL:0000800": "T cell",
+  "CL:0000815": "T cell",
+  "CL:0000816": "B cell",
+  "CL:0000817": "B cell",
+  "CL:0000818": "B cell",
+  "CL:0000826": "Progenitor or precursor",
+  "CL:0000836": "Progenitor or precursor",
+  "CL:0000837": "Progenitor or precursor",
+  "CL:0000839": "Progenitor or precursor",
+  "CL:0000841": "Dendritic cell",
+  "CL:0000844": "B cell",
+  "CL:0000860": "Monocyte",
+  "CL:0000863": "Macrophage",
+  "CL:0000869": "Macrophage",
+  "CL:0000874": "Macrophage",
+  "CL:0000875": "Monocyte",
+  "CL:0000895": "T cell",
+  "CL:0000897": "T cell",
+  "CL:0000899": "T cell",
+  "CL:0000900": "T cell",
+  "CL:0000904": "T cell",
+  "CL:0000905": "T cell",
+  "CL:0000907": "T cell",
+  "CL:0000909": "T cell",
+  "CL:0000913": "T cell",
+  "CL:0000934": "T cell",
+  "CL:0000936": "Progenitor or precursor",
+  "CL:0000938": "NK cell",
+  "CL:0000939": "NK cell",
+  "CL:0000940": "T cell",
+  "CL:0000946": "Antibody-secreting cell",
+  "CL:0000957": "B cell",
+  "CL:0000970": "B cell",
+  "CL:0000972": "B cell",
+  "CL:0000978": "Antibody-secreting cell",
+  "CL:0000980": "Antibody-secreting cell",
+  "CL:0000985": "Antibody-secreting cell",
+  "CL:0000986": "Antibody-secreting cell",
+  "CL:0000987": "Antibody-secreting cell",
+  "CL:0000990": "Dendritic cell",
+  "CL:0001042": "T cell",
+  "CL:0001054": "Monocyte",
+  "CL:0001062": "T cell",
+  "CL:0001065": "Innate lymphoid cell",
+  "CL:0001067": "Innate lymphoid cell",
+  "CL:0001071": "Innate lymphoid cell",
+  "CL:0001079": "Innate lymphoid cell",
+  "CL:0001080": "Innate lymphoid cell",
+  "CL:0001081": "Innate lymphoid cell",
+  "CL:0001087": "T cell",
+  "CL:0002032": "Progenitor or precursor",
+  "CL:0002038": "T cell",
+  "CL:0002046": "Progenitor or precursor",
+  "CL:0002057": "Monocyte",
+  "CL:0002138": "Stromal or epithelial cell",
+  "CL:0002151": "Progenitor or precursor",
+  "CL:0002154": "Progenitor or precursor",
+  "CL:0002191": "Progenitor or precursor",
+  "CL:0002193": "Progenitor or precursor",
+  "CL:0002393": "Monocyte",
+  "CL:0002394": "Dendritic cell",
+  "CL:0002396": "Monocyte",
+  "CL:0002399": "Dendritic cell",
+  "CL:0002419": "T cell",
+  "CL:0002465": "Dendritic cell",
+  "CL:0002678": "T cell",
+  "CL:0008001": "Progenitor or precursor",
+  "CL:0009101": "Stromal or epithelial cell",
+  "CL:0009111": "B cell",
+  "CL:0009112": "B cell",
+  "CL:0010001": "Stromal or epithelial cell",
+  "CL:0011026": "Progenitor or precursor",
+  "CL:0017009": "Dendritic cell",
+  "CL:0020001": "T cell",
+  "CL:0020002": "T cell",
+  "CL:0020084": "B cell",
+  "CL:1001577": "Stromal or epithelial cell",
+  "CL:2000006": "B cell",
+  "CL:4033069": "T cell",
+  "CL:4033071": "NK cell",
+  "CL:4033094": "B cell",
+  "CL:4047054": "Dendritic cell",
+  "CL:4052021": "T cell"
+ }
+}

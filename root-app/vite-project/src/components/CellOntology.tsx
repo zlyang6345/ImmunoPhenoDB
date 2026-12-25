@@ -41,7 +41,8 @@ function CellOntology() {
         description={<>
           Each cell type of the database sits on its <Link href="https://obofoundry.org/ontology/cl.html" target="_blank" rel="noreferrer">Cell Ontology</Link> (CL)
           term; cell types finer than any CL term are drawn under their closest term. Search a cell type, or click a
-          term to see its cells per experiment, the cell types on it and every route to it from "cell".
+          term to see where its cells lie on the UMAP, its cells per experiment, the cell types on it and every route
+          to it from "cell".
         </>}
       />
       <iframe

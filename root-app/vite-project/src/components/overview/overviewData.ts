@@ -1,5 +1,6 @@
 /*
-Types of the /api/databaseoverview answer, and the counts the "Database contents" page draws from it.
+Types of the /api/databaseoverview answer (and of /data/cell_lineage.json), and the counts the home page
+(DatabaseOverview.tsx) draws from them.
 
 Every count is computed for a chosen set of experiments (the tissue filter), so all charts and tables of the page
 always describe the same cells.
@@ -96,10 +97,74 @@ export interface AntibodyCount extends Antibody {
   experiments: number[];         // idExperiment, ascending
 }
 
-export interface TargetCount {
+// ------------------------------------------------------------------ lineages (/data/cell_lineage.json)
+/** The lineage file, built by utils/27_web_server_update/cl_lineage.py from the Cell Ontology release. */
+export interface CellLineageFile {
+  release: string;                             // CL release, e.g. "2026-11-13"
+  lineages: { name: string; roots: string[] }[];   // (n_lineages,), the order of precedence
+  lineage_of: Record<string, string>;          // CL id -> lineage name, (133,)
+}
+
+/** One bar of the "Cell types per lineage" chart. */
+export interface LineageCount {
+  name: string;                  // e.g. "T cell"
+  n_cell_types: number;          // cell labels (granular cell types) in the lineage
+  n_finer: number;               // of them: finer than any CL term
+  n_cl_terms: number;            // distinct CL ids of them
+  n_cells: number;
+  labels: string[];              // the cell labels, most cells first
+}
+
+/** Cell types (cell labels) per lineage, most cell types first; lineages without cell types are left out.
+
+Parameters: cellTypes (countCellGroups(..., 'label'): already filtered by tissue), lineageFile
+Returns: LineageCount[], (n_lineages,) */
+export function countLineages(cellTypes: CellGroupCount[], lineageFile: CellLineageFile): LineageCount[] {
+  const lineages = new Map<string, LineageCount & { clTerms: Set<string> }>();
+  for (const cellType of cellTypes) {
+    // A label with two CL parents: both are in the same lineage in the database (checked by cl_lineage.py's output)
+    const idCL = cellType.parents[0]?.idCL;
+    const name = (idCL && lineageFile.lineage_of[idCL]) || 'Other';
+    const lineage = lineages.get(name) ?? {
+      name, n_cell_types: 0, n_finer: 0, n_cl_terms: 0, n_cells: 0, labels: [], clTerms: new Set<string>(),
+    };
+    lineage.n_cell_types += 1;
+    lineage.n_finer += cellType.finer ? 1 : 0;
+    lineage.n_cells += cellType.n_cells;
+    lineage.labels.push(cellType.name);      // cellTypes come most cells first, so the labels do too
+    cellType.parents.forEach((parent) => parent.idCL && lineage.clTerms.add(parent.idCL));
+    lineages.set(name, lineage);
+  }
+  return [...lineages.values()]
+    .map(({ clTerms, ...lineage }) => ({ ...lineage, n_cl_terms: clTerms.size }))
+    .sort((a, b) => b.n_cell_types - a.n_cell_types || b.n_cells - a.n_cells);
+}
+
+// ------------------------------------------------------------------ antibody targets per experiment
+/** One row of the target x experiment map. */
+export interface TargetExperiments {
   abTarget: string;
-  n_antibodies: number;
   n_experiments: number;
+  antibodiesIn: Map<number, AntibodyCount[]>;   // idExperiment -> the antibodies of the target it measured
+}
+
+/** Antibody targets with the antibodies each experiment measured, most experiments first (then by name).
+
+Parameters: antibodies (countAntibodies: already filtered by tissue)
+Returns: TargetExperiments[], (n_targets,), measured targets only */
+export function targetExperimentMap(antibodies: AntibodyCount[]): TargetExperiments[] {
+  const byTarget = new Map<string, Map<number, AntibodyCount[]>>();
+  for (const antibody of antibodies) {
+    if (antibody.n_experiments === 0) continue;
+    const antibodiesIn = byTarget.get(antibody.abTarget) ?? new Map<number, AntibodyCount[]>();
+    for (const idExperiment of antibody.experiments) {
+      antibodiesIn.set(idExperiment, [...(antibodiesIn.get(idExperiment) ?? []), antibody]);
+    }
+    byTarget.set(antibody.abTarget, antibodiesIn);
+  }
+  return [...byTarget.entries()]
+    .map(([abTarget, antibodiesIn]) => ({ abTarget, n_experiments: antibodiesIn.size, antibodiesIn }))
+    .sort((a, b) => b.n_experiments - a.n_experiments || a.abTarget.localeCompare(b.abTarget));
 }
 
 /** Short experiment label for axes: "E8 · Time-resolved systems immunology reveals…" */
@@ -145,17 +210,6 @@ export function countCellGroups(overview: DatabaseOverview, experimentIds: Set<n
     .sort((a, b) => b.n_cells - a.n_cells);
 }
 
-/** Cells per (cell group key, experiment) at `level`: key `${groupKey}|${idExperiment}` -> number of cells. */
-export function cellGroupExperimentCounts(overview: DatabaseOverview, level: CellLevel): Map<string, number> {
-  const clNames = new Map(overview.cell_types.map((cellType) => [cellType.idCL, cellType.label]));
-  const counts = new Map<string, number>();
-  for (const [idCL, cellLabel, idExperiment, nCells] of overview.cell_label_experiment) {
-    const key = level === 'label' ? (cellLabel ?? clNames.get(idCL) ?? 'no cell type') : String(idCL);
-    counts.set(`${key}|${idExperiment}`, (counts.get(`${key}|${idExperiment}`) ?? 0) + nCells);
-  }
-  return counts;
-}
-
 /** Every antibody with the experiments (within `experimentIds`) that measured it; unmeasured ones have 0. */
 export function countAntibodies(overview: DatabaseOverview, experimentIds: Set<number>): AntibodyCount[] {
   const experimentsOf = new Map<string, number[]>();
@@ -167,21 +221,6 @@ export function countAntibodies(overview: DatabaseOverview, experimentIds: Set<n
     const experiments = (experimentsOf.get(antibody.idAntibody) ?? []).sort((a, b) => a - b);
     return { ...antibody, experiments, n_experiments: experiments.length };
   });
-}
-
-/** Per antibody target: antibodies and distinct experiments that measured it, most experiments first. */
-export function countTargets(antibodies: AntibodyCount[]): TargetCount[] {
-  const byTarget = new Map<string, { antibodies: number; experiments: Set<number> }>();
-  for (const antibody of antibodies) {
-    if (antibody.n_experiments === 0) continue;
-    const target = byTarget.get(antibody.abTarget) ?? { antibodies: 0, experiments: new Set<number>() };
-    target.antibodies += 1;
-    antibody.experiments.forEach((idExperiment) => target.experiments.add(idExperiment));
-    byTarget.set(antibody.abTarget, target);
-  }
-  return [...byTarget.entries()]
-    .map(([abTarget, target]) => ({ abTarget, n_antibodies: target.antibodies, n_experiments: target.experiments.size }))
-    .sort((a, b) => b.n_experiments - a.n_experiments || a.abTarget.localeCompare(b.abTarget));
 }
 
 /** Number formatting used everywhere on the page: 165697 -> "165,697" */

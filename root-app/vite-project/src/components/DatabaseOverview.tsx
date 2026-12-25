@@ -9,32 +9,34 @@ import {
 import PlotlyLoad from './PlotlyLoad';
 import { HeroStat, PageBody, PageHeader, SectionCard, SectionTitle } from './ui/PageParts';
 import { TABLE_STYLE } from './ui/tableStyle';
-import PlotlyChart, { axis, COLORS, GREY_SCALE } from './overview/PlotlyChart';
+import PlotlyChart, { axis, COLORS } from './overview/PlotlyChart';
 import {
-  type AntibodyCount, type CellGroupCount, type DatabaseOverview as Overview, type Experiment,
-  cellGroupExperimentCounts, countAntibodies, countCellGroups, countTargets, experimentLabel, formatNumber,
+  type AntibodyCount, type CellGroupCount, type CellLineageFile, type DatabaseOverview as Overview, type Experiment,
+  countAntibodies, countCellGroups, countLineages, experimentLabel, formatNumber,
+  targetExperimentMap,
 } from './overview/overviewData';
 
 /*
-Home page (/, also the old /explore): what the database holds, from one call to /api/databaseoverview.
+Home page (/, also the old /explore): what the database holds, from one call to /api/databaseoverview
+(and the lineage of each Cell Ontology ID: /data/cell_lineage.json, built by utils/27_web_server_update/cl_lineage.py).
 
   header                  introduction of ImmunoPheno and the totals of the whole database (ui/PageParts.tsx)
   tissue filter           every chart and table below shows only the experiments of this tissue
-  cells per tissue        ranked bars; a click on a bar sets the filter
+  at a glance             cells per tissue (ranked bars; a click on a bar sets the filter), and
+                          cell types per lineage (how many cell types each lineage, T cell, B cell, ..., is split into)
   experiments             cells, antibodies and cell types per experiment, three panels on one experiment axis
-  cell types              ranked bars of cells per cell type
-  cell type x experiment  heatmap of cell counts (log scale)
+  target x experiment     map of which experiment measured which antibody target
+  tables                  experiments, cell types, antibodies (the table view of every chart), one tab each
 
 Cell types = the database's cell type labels (cells.cellLabel, 251), not their Cell Ontology IDs (cells.idCL).
-  antibodies              experiments per antibody, and the most widely measured targets
-  tables                  experiments, cell types, antibodies (the table view of every chart), one tab each
 */
 
 const URL = "" // empty so NGINX sends /api/ to the node server (as in the other components)
 const ALL_TISSUES = 'all';
-const TOP_CELL_TYPES = 30;      // cell types shown before "All" is chosen
-const TOP_TARGETS = 30;
+const TOP_TARGETS = 30;         // antibody targets shown before "All" is chosen (most experiments first)
 const BAR_HEIGHT = 22;          // px per bar of a horizontal bar chart
+const LINEAGE_LABELS_SHOWN = 6; // cell types named in the hover of a lineage bar
+const LINEAGE_FILE = '/data/cell_lineage.json';
 const INITIAL_TABLE_STATE = { density: 'compact' as const, pagination: { pageIndex: 0, pageSize: 10 } };
 const NAV_BAR_HEIGHT = 60;      // px; the sticky filter row stays just below the sticky top bar (NavBar.tsx)
 
@@ -57,13 +59,18 @@ const DatabaseOverview = () => {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [tissue, setTissue] = useState<string>(ALL_TISSUES);           // idBTO, or ALL_TISSUES
-  const [cellTypesShown, setCellTypesShown] = useState<'top' | 'all'>('top');
+  const [lineageFile, setLineageFile] = useState<CellLineageFile | null>(null);
+  const [targetsShown, setTargetsShown] = useState<'top' | 'all'>('top');
   const [tableTab, setTableTab] = useState<'experiments' | 'cellTypes' | 'antibodies'>('experiments');
 
   useEffect(() => {
     axios.get(`${URL}/api/databaseoverview`)
       .then((response) => setOverview(response.data))
       .catch((error) => setLoadError(String(error)));
+    // Lineages: a static file of the website; without it the page still works, only the lineage chart is left out
+    axios.get(LINEAGE_FILE)
+      .then((response) => setLineageFile(response.data))
+      .catch(() => setLineageFile(null));
   }, []);
 
   // ---------------------------------------------------------------- counts for the chosen tissue
@@ -75,7 +82,9 @@ const DatabaseOverview = () => {
     () => (overview ? countCellGroups(overview, experimentIds, 'label') : []), [overview, experimentIds]);
   const antibodies: AntibodyCount[] = useMemo(
     () => (overview ? countAntibodies(overview, experimentIds) : []), [overview, experimentIds]);
-  const targets = useMemo(() => countTargets(antibodies), [antibodies]);
+  const targets = useMemo(() => targetExperimentMap(antibodies), [antibodies]);   // measured targets, (n_targets,)
+  const lineages = useMemo(
+    () => (lineageFile ? countLineages(cellTypes, lineageFile) : []), [cellTypes, lineageFile]);
 
   // Tissues with their cells (all experiments: this chart is the filter itself), most cells first
   const tissueCells = useMemo(() => (overview?.tissues ?? [])
@@ -134,102 +143,65 @@ const DatabaseOverview = () => {
     };
   }, [experiments]);
 
-  const shownCellTypes = cellTypesShown === 'top' ? cellTypes.slice(0, TOP_CELL_TYPES) : cellTypes;
-
-  const cellTypeChart = useMemo(() => ({
-    data: [rankedBars(
-      shownCellTypes.map((c) => c.name),
-      shownCellTypes.map((c) => c.n_cells),
-      shownCellTypes.map((c) => `<b>${c.name}</b><br>${formatNumber(c.n_cells)} cells in ${c.n_experiments} experiments`))],
+  // Lineages ranked by their number of cell types: how finely each broad lineage is annotated
+  const lineageChart = useMemo(() => ({
+    data: [{
+      ...rankedBars(
+        lineages.map((l) => l.name),
+        lineages.map((l) => l.n_cell_types),
+        lineages.map((l) => `<b>${l.name}</b><br>${l.n_cell_types} cell types on ${l.n_cl_terms} CL terms`
+          + ` (${l.n_finer} finer than any CL term)<br>${formatNumber(l.n_cells)} cells<br>`
+          + `Most cells: ${l.labels.slice(0, LINEAGE_LABELS_SHOWN).join(', ')}`
+          + (l.labels.length > LINEAGE_LABELS_SHOWN ? ', …' : ''))),
+      text: lineages.map((l) => String(l.n_cell_types)),          // the number at the end of each bar
+      textposition: 'outside',
+      cliponaxis: false,
+      textfont: { color: COLORS.textSecondary, size: 12 },
+    }],
     layout: {
       yaxis: axis({ autorange: 'reversed', showgrid: false }),
-      xaxis: axis({ title: { text: 'Cells', font: { color: COLORS.textSecondary, size: 12 } } }),
+      xaxis: axis({ title: { text: 'Cell types', font: { color: COLORS.textSecondary, size: 12 } } }),
     },
-    height: Math.max(160, shownCellTypes.length * BAR_HEIGHT + 60),
-  }), [shownCellTypes]);
+    height: Math.max(160, lineages.length * 30 + 60),
+  }), [lineages]);
 
-  // Heatmap: rows = the cell types above, columns = experiments in order of their number (E1, E2, ...). Color = log10(cells); empty = none.
-  const heatmapChart = useMemo(() => {
-    if (!overview) return null;
-    const columns = [...experiments].sort((a, b) => a.idExperiment - b.idExperiment);   // E1, E2, ... E22 (tissue: in the hover)
-    const cellCount = cellGroupExperimentCounts(overview, 'label');   // `${label}|${idExperiment}` -> cells
-    const z = shownCellTypes.map((c) => columns.map((e) => {
-      const n = cellCount.get(`${c.key}|${e.idExperiment}`);
-      return n ? Math.log10(n) : null;
-    }));                                                    // (n_cell_types, n_experiments)
-    const hover = shownCellTypes.map((c) => columns.map((e) => {
-      const n = cellCount.get(`${c.key}|${e.idExperiment}`) ?? 0;
-      return `<b>${c.name}</b><br>E${e.idExperiment} ${experimentLabel(e, 60).split(' · ')[1]}<br>${e.tissue}<br>${formatNumber(n)} cells`;
+  // Map: rows = antibody targets (most experiments first), columns = experiments E1, E2, ...; filled = measured
+  const shownTargets = useMemo(
+    () => (targetsShown === 'top' ? targets.slice(0, TOP_TARGETS) : targets), [targets, targetsShown]);
+  const targetMapChart = useMemo(() => {
+    const columns = [...experiments].sort((a, b) => a.idExperiment - b.idExperiment);   // E1, E2, ... E22
+    const z = shownTargets.map((t) => columns.map((e) => (t.antibodiesIn.has(e.idExperiment) ? 1 : null)));   // (n_targets, n_experiments)
+    const hover = shownTargets.map((t) => columns.map((e) => {
+      const measuredBy = t.antibodiesIn.get(e.idExperiment) ?? [];
+      return `<b>${t.abTarget}</b> · measured in ${t.n_experiments} of ${columns.length} experiments<br>`
+        + `E${e.idExperiment} ${experimentLabel(e, 60).split(' · ')[1]}<br>${e.tissue}<br>`
+        + measuredBy.map((a) => `${a.idAntibody} (clone ${a.cloneID})`).join('<br>');
     }));
-    const maxLog = Math.max(1, ...z.flat().filter((v): v is number => v !== null));
-    const ticks = [0, 1, 2, 3, 4, 5].filter((t) => t <= Math.ceil(maxLog));
+    const rowHeight = shownTargets.length > TOP_TARGETS ? 14 : 18;
     return {
       data: [{
         type: 'heatmap',
         x: columns.map((e) => `E${e.idExperiment}`),
-        y: shownCellTypes.map((c) => c.name),
+        y: shownTargets.map((t) => t.abTarget),
         z,
         customdata: hover,
         hovertemplate: '%{customdata}<extra></extra>',
-        colorscale: GREY_SCALE,
-        zmin: 0,
-        zmax: maxLog,
+        colorscale: [[0, COLORS.presence], [1, COLORS.presence]],   // one fill: measured or not (no scale to read)
+        showscale: false,
+        hoverongaps: false,                                     // no hover on the empty cells
         xgap: 2,
-        ygap: 2,                                            // 2px surface gap between cells
-        colorbar: {
-          title: { text: 'Cells', side: 'top', font: { color: COLORS.textSecondary, size: 12 } },
-          tickvals: ticks,
-          ticktext: ticks.map((t) => formatNumber(10 ** t)),
-          tickfont: { color: COLORS.textSecondary, size: 11 },
-          thickness: 12,
-          outlinewidth: 0,
-        },
+        ygap: 2,                                                // 2px surface gap between cells
       }],
       layout: {
         margin: { l: 8, r: 8, t: 8, b: 60 },
-        yaxis: axis({ autorange: 'reversed', showgrid: false, type: 'category' }),
-        xaxis: axis({ showgrid: false, type: 'category', tickangle: -45, dtick: 1,   // dtick 1: label every experiment
+        yaxis: axis({ autorange: 'reversed', showgrid: false, type: 'category', dtick: 1,
+                      tickfont: { color: COLORS.textSecondary, size: rowHeight < 18 ? 10 : 12 } }),
+        xaxis: axis({ showgrid: false, type: 'category', tickangle: -45, dtick: 1, side: 'bottom',
                       title: { text: 'Experiment', font: { color: COLORS.textSecondary, size: 12 } } }),
       },
-      height: Math.max(220, shownCellTypes.length * 18 + 120),
+      height: Math.max(220, shownTargets.length * rowHeight + 120),
     };
-  }, [overview, experiments, shownCellTypes]);
-
-  // Antibodies: how many experiments measured each one (column chart over 1..max)
-  const antibodyCoverageChart = useMemo(() => {
-    const measured = antibodies.filter((a) => a.n_experiments > 0);
-    const maxExperiments = Math.max(1, ...measured.map((a) => a.n_experiments));
-    const nExperiments = Array.from({ length: maxExperiments }, (_, i) => i + 1);
-    const nAntibodies = nExperiments.map((k) => measured.filter((a) => a.n_experiments === k).length);
-    return {
-      data: [{
-        type: 'bar',
-        x: nExperiments,
-        y: nAntibodies,
-        hovertemplate: '%{y} antibodies measured in %{x} experiment(s)<extra></extra>',
-        marker: { color: COLORS.series },
-      }],
-      layout: {
-        xaxis: axis({ dtick: 1, showgrid: false, title: { text: 'Experiments that measured the antibody', font: { color: COLORS.textSecondary, size: 12 } } }),
-        yaxis: axis({ title: { text: 'Antibodies', font: { color: COLORS.textSecondary, size: 12 } } }),
-      },
-    };
-  }, [antibodies]);
-
-  const targetChart = useMemo(() => {
-    const top = targets.slice(0, TOP_TARGETS);
-    return {
-      data: [rankedBars(
-        top.map((t) => t.abTarget),
-        top.map((t) => t.n_experiments),
-        top.map((t) => `<b>${t.abTarget}</b><br>${t.n_experiments} experiments · ${t.n_antibodies} antibodies`))],
-      layout: {
-        yaxis: axis({ autorange: 'reversed', showgrid: false }),
-        xaxis: axis({ dtick: experiments.length > 10 ? 2 : 1, title: { text: 'Experiments', font: { color: COLORS.textSecondary, size: 12 } } }),
-      },
-      height: Math.max(160, top.length * BAR_HEIGHT + 60),
-    };
-  }, [targets, experiments]);
+  }, [experiments, shownTargets]);
 
   // ---------------------------------------------------------------- table columns
   const experimentColumns = useMemo<MRT_ColumnDef<Experiment>[]>(() => [
@@ -300,6 +272,8 @@ const DatabaseOverview = () => {
   const totals = overview.totals;
   const tissueName = tissue === ALL_TISSUES ? 'all tissues' : overview.tissues.find((t) => t.idBTO === tissue)?.name;
   const measuredAntibodies = antibodies.filter((a) => a.n_experiments > 0);
+  // The two charts side by side (tissues, lineages) get the same height, so their cards end on one line
+  const glanceHeight = Math.max(160, tissueCells.length * 30 + 60, lineageFile ? lineageChart.height : 0);
 
   // Totals of the whole database (not filtered), shown in the header
   const heroStats = [
@@ -351,14 +325,6 @@ const DatabaseOverview = () => {
                 {tissueCells.map((t) => <MenuItem key={t.idBTO} value={t.idBTO}>{t.name} ({t.n_experiments})</MenuItem>)}
               </Select>
             </FormControl>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'nowrap' }}>Cell types shown</Typography>
-              <ToggleButtonGroup size="small" exclusive color="primary" value={cellTypesShown}
-                onChange={(_, value) => value && setCellTypesShown(value)}>
-                <ToggleButton value="top">Top {TOP_CELL_TYPES}</ToggleButton>
-                <ToggleButton value="all">All {cellTypes.length}</ToggleButton>
-              </ToggleButtonGroup>
-            </Stack>
             <Typography variant="body2" sx={{ color: 'text.secondary', ml: { md: 'auto !important' } }}>
               Showing <b>{tissueName}</b>: {experiments.length} experiments · {formatNumber(experiments.reduce((s, e) => s + e.n_cells, 0))} cells ·{' '}
               {cellTypes.length} cell types · {measuredAntibodies.length} antibodies
@@ -366,21 +332,25 @@ const DatabaseOverview = () => {
           </Stack>
         </Paper>
 
-        {/* ---------- at a glance ---------- */}
-        <SectionTitle eyebrow="At a glance" title="Tissues and antibody coverage" />
+        {/* ---------- at a glance: where the cells come from, and how finely they are annotated ---------- */}
+        <SectionTitle eyebrow="At a glance" title="Tissues and cell lineages"
+          subtitle={`${formatNumber(totals.cell_labels)} cell types across ${totals.experiments} experiments.`} />
         <Grid container spacing={3}>
           <Grid item xs={12} md={5}>
             <SectionCard title="Cells per tissue" subtitle="Click a bar to show only that tissue; click it again for all tissues." sx={{ height: '100%' }}>
-              <PlotlyChart data={tissueChart.data} layout={tissueChart.layout} height={Math.max(160, tissueCells.length * 30 + 60)}
+              <PlotlyChart data={tissueChart.data} layout={tissueChart.layout} height={glanceHeight}
                 onClick={toggleTissue} ariaLabel="Bar chart of the number of cells per tissue" />
             </SectionCard>
           </Grid>
-          <Grid item xs={12} md={7}>
-            <SectionCard title="Experiments per antibody" subtitle="How many experiments measured each antibody." sx={{ height: '100%' }}>
-              <PlotlyChart data={antibodyCoverageChart.data} layout={antibodyCoverageChart.layout} height={Math.max(160, tissueCells.length * 30 + 60)}
-                ariaLabel="Column chart of the number of antibodies per number of experiments that measured them" />
-            </SectionCard>
-          </Grid>
+          {lineageFile && (
+            <Grid item xs={12} md={7}>
+              <SectionCard title="Cell types per lineage" sx={{ height: '100%' }}
+                subtitle={`How many cell types each broad lineage is split into (Cell Ontology ${lineageFile.release}). Hover a bar for its cells and cell types.`}>
+                <PlotlyChart data={lineageChart.data} layout={lineageChart.layout} height={lineageChart.height}
+                  ariaLabel="Bar chart of the number of cell types per cell lineage" />
+              </SectionCard>
+            </Grid>
+          )}
         </Grid>
 
         {/* ---------- experiments ---------- */}
@@ -390,25 +360,19 @@ const DatabaseOverview = () => {
             ariaLabel="Bar charts of cells and antibodies per experiment" />
         </SectionCard>
 
-        {/* ---------- cell types ---------- */}
-        <SectionTitle eyebrow="Cell types" title="How granular the annotation is"
-          subtitle={`${formatNumber(totals.cell_labels)} cell types across ${totals.experiments} experiments.`} />
-        <SectionCard title="Cells per cell type"
-          subtitle={cellTypesShown === 'top' ? `Top ${Math.min(TOP_CELL_TYPES, cellTypes.length)} of ${cellTypes.length}.` : `All ${cellTypes.length}.`}>
-          <PlotlyChart data={cellTypeChart.data} layout={cellTypeChart.layout} height={cellTypeChart.height}
-            ariaLabel="Bar chart of the number of cells per cell type" />
-        </SectionCard>
-        <SectionCard title="Cell types × experiments" subtitle="Cells of each cell type in each experiment (log colour scale). Empty = no cells.">
-          {heatmapChart && <PlotlyChart data={heatmapChart.data} layout={heatmapChart.layout} height={heatmapChart.height}
-            ariaLabel="Heatmap of the number of cells per cell type and experiment" />}
-        </SectionCard>
-
         {/* ---------- antibodies ---------- */}
-        <SectionTitle eyebrow="Antibodies" title="Most widely measured targets" />
-        <SectionCard title={`Top ${Math.min(TOP_TARGETS, targets.length)} of ${targets.length} antibody targets`}
-          subtitle="Number of experiments that measured the target with any antibody.">
-          <PlotlyChart data={targetChart.data} layout={targetChart.layout} height={targetChart.height}
-            ariaLabel="Bar chart of the number of experiments per antibody target" />
+        <SectionTitle eyebrow="Antibodies" title="Which experiments measured which targets" />
+        <SectionCard title="Antibody targets × experiments"
+          subtitle={`Filled = the experiment measured the target (with any antibody). Most widely measured first. ${targetsShown === 'top' ? `Top ${Math.min(TOP_TARGETS, targets.length)} of ${targets.length} targets.` : `All ${targets.length} targets.`}`}
+          actions={(
+            <ToggleButtonGroup size="small" exclusive color="primary" value={targetsShown}
+              onChange={(_, value) => value && setTargetsShown(value)}>
+              <ToggleButton value="top">Top {TOP_TARGETS}</ToggleButton>
+              <ToggleButton value="all">All {targets.length}</ToggleButton>
+            </ToggleButtonGroup>
+          )}>
+          <PlotlyChart data={targetMapChart.data} layout={targetMapChart.layout} height={targetMapChart.height}
+            ariaLabel="Map of which experiment measured which antibody target" />
         </SectionCard>
 
         {/* ---------- tables: the table view of the charts above, one tab each ---------- */}
