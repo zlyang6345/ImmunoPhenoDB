@@ -9,6 +9,7 @@ import {
 import PlotlyLoad from './PlotlyLoad';
 import { HeroStat, PageBody, PageHeader, SectionCard, SectionTitle } from './ui/PageParts';
 import { TABLE_STYLE } from './ui/tableStyle';
+import { versionedUrl } from '../versionedUrl';
 import PlotlyChart, { axis, COLORS } from './overview/PlotlyChart';
 import {
   type AntibodyCount, type CellGroupCount, type CellLineageFile, type DatabaseOverview as Overview, type Experiment,
@@ -68,7 +69,8 @@ const DatabaseOverview = () => {
       .then((response) => setOverview(response.data))
       .catch((error) => setLoadError(String(error)));
     // Lineages: a static file of the website; without it the page still works, only the lineage chart is left out
-    axios.get(LINEAGE_FILE)
+    versionedUrl(LINEAGE_FILE)
+      .then((url) => axios.get(url))
       .then((response) => setLineageFile(response.data))
       .catch(() => setLineageFile(null));
   }, []);
