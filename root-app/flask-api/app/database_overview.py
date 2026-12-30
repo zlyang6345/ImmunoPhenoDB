@@ -47,6 +47,54 @@ FINGERPRINT_QUERY = """
     )
 """
 
+# The same for the expression values (18 million rows, ~6 s), so its answer is kept in Redis for a while
+EXPRESSION_FINGERPRINT_QUERY = """
+    SELECT CONCAT(COUNT(*), '.', COALESCE(SUM(CRC32(CONCAT_WS('|', idCell, idAntibody, normValue, background))), 0))
+    FROM antigen_expression
+"""
+EXPRESSION_FINGERPRINT_PREFIX = "expression_fingerprint:v1:"
+EXPRESSION_FINGERPRINT_SECONDS = 60 * 60     # 1 hour: a change of expression values only is noticed after this time
+
+
+def database_fingerprint(refresh: bool = False) -> str:
+    """Fingerprint of the live database: it changes when a cell, label, experiment, antibody or expression value does.
+
+    The website's data files (vite-project/public/data/) store the fingerprint of the database they were built from.
+    A page compares the two and does not use a file of another database state.
+
+    Parameters
+    ----------
+    refresh : bool, True = read the expression values again instead of using the answer kept in Redis
+
+    Returns
+    -------
+    str, "<fingerprint of the small tables>_<fingerprint of antigen_expression>"
+    """
+    connection = mysql.connector.connect(**_config())
+    try:
+        cursor = connection.cursor()
+        cursor.execute(FINGERPRINT_QUERY)
+        small_tables = cursor.fetchone()[0]
+        cache_key = EXPRESSION_FINGERPRINT_PREFIX + small_tables
+
+        expression = None
+        if not refresh:
+            try:
+                cached = redis_client.get(cache_key)
+                expression = cached.decode() if cached is not None else None
+            except redis.RedisError:
+                pass                      # no cache: read the values below
+        if expression is None:
+            cursor.execute(EXPRESSION_FINGERPRINT_QUERY)
+            expression = str(cursor.fetchone()[0])
+            try:
+                redis_client.set(cache_key, expression, ex=EXPRESSION_FINGERPRINT_SECONDS)
+            except redis.RedisError:
+                pass
+    finally:
+        connection.close()
+    return f"{small_tables}_{expression}"
+
 
 def _fetch_dicts(cursor, query: str) -> list[dict]:
     """Run `query` and return its rows as a list of {column: value}."""

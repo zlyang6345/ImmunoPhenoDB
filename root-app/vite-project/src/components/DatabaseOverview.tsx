@@ -9,6 +9,7 @@ import {
 import PlotlyLoad from './PlotlyLoad';
 import { HeroStat, PageBody, PageHeader, SectionCard, SectionTitle } from './ui/PageParts';
 import { TABLE_STYLE } from './ui/tableStyle';
+import { dataStatus } from '../dataStatus';
 import { versionedUrl } from '../versionedUrl';
 import PlotlyChart, { axis, COLORS } from './overview/PlotlyChart';
 import {
@@ -68,8 +69,10 @@ const DatabaseOverview = () => {
     axios.get(`${URL}/api/databaseoverview`)
       .then((response) => setOverview(response.data))
       .catch((error) => setLoadError(String(error)));
-    // Lineages: a static file of the website; without it the page still works, only the lineage chart is left out
-    versionedUrl(LINEAGE_FILE)
+    // Lineages: a static file of the website; without it, or when it is not of the current database, the page still
+    // works and only the lineage chart is left out
+    dataStatus()
+      .then((status) => (status === 'current' ? versionedUrl(LINEAGE_FILE) : Promise.reject(new Error(status))))
       .then((url) => axios.get(url))
       .then((response) => setLineageFile(response.data))
       .catch(() => setLineageFile(null));

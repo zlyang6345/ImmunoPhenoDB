@@ -12,7 +12,11 @@ import { BRAND, FONT_FAMILY } from '../theme';
 // Look of every box: near-black outline and median, light grey fill (as the bar charts of the home page)
 const BOX_STYLE = { marker: { color: '#1f1f1f' }, line: { color: '#1f1f1f', width: 1.5 }, fillcolor: '#e6e6e6' };
 
+// Boxes of the background cells, next to the target's grey ones (only when the query has a background)
+const BACKGROUND_BOX_STYLE = { ...BOX_STYLE, marker: { color: BRAND.blue }, line: { color: BRAND.blue, width: 1.5 }, fillcolor: '#d6e6fa' };
+
 interface SummaryStatistics_antibodies {
+    group: 'Target' | 'Background';
     idAntibody: string;
     mean: number;
     q1: number;
@@ -29,26 +33,35 @@ interface BoxplotProps_antibodies {
 
 const Boxplot_antibodies = memo(({ data }: BoxplotProps_antibodies) => {
     useEffect(() => {
-      const plotData = data.map((item) => ({
-        type: 'box',
-        name: item.idAntibody,
-        x: [item.idAntibody], // Position on the x-axis
-        q1: [item.q1],
-        median: [item.median],
-        q3: [item.q3],
-        lowerfence: [item.min],
-        upperfence: [item.max],
-        mean: item.mean,
-        boxpoints: false, // Hide individual points
-        hoverinfo: 'all',
-        ...BOX_STYLE,     // one colour for every box (the site's minimal style)
-      }));
+      // One trace per group: Plotly then puts the two boxes of an antibody side by side
+      const groups = (['Target', 'Background'] as const).filter((group) => data.some((item) => item.group === group));
+      const plotData = groups.map((group) => {
+        const rows = data.filter((item) => item.group === group);
+        return {
+          type: 'box',
+          name: group,
+          x: rows.map((item) => item.idAntibody), // Position on the x-axis
+          q1: rows.map((item) => item.q1),
+          median: rows.map((item) => item.median),
+          q3: rows.map((item) => item.q3),
+          lowerfence: rows.map((item) => item.min),
+          upperfence: rows.map((item) => item.max),
+          mean: rows.map((item) => item.mean),
+          boxpoints: false, // Hide individual points
+          hoverinfo: 'all',
+          ...(group === 'Background' ? BACKGROUND_BOX_STYLE : BOX_STYLE),
+        };
+      });
+      const hasBackground = groups.length > 1;
+      const antibodyOrder = [...new Set(data.map((item) => item.idAntibody))];   // as in the results table
   
       const layout = {
         title: 'Antibodies Boxplot',
         xaxis: { 
           title: 'Antibody',
           type: 'category',
+          categoryorder: 'array',
+          categoryarray: antibodyOrder,
           automargin: true, 
         },
         yaxis: { 
@@ -57,7 +70,9 @@ const Boxplot_antibodies = memo(({ data }: BoxplotProps_antibodies) => {
         },
         autosize: true,   // width = the column (no fixed width: follows the screen)
         height: 700,
-        showlegend: false,   // every box has the same colour; the x axis names them
+        boxmode: 'group',
+        showlegend: hasBackground,   // the legend names the two groups
+        legend: { orientation: 'h', x: 0, y: 1.02, yanchor: 'bottom' },
         font: { family: FONT_FAMILY, color: BRAND.ink },
       };
   

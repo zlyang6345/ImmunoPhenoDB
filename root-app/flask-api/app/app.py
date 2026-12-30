@@ -30,7 +30,8 @@ from .engine import (
     get_all_experiments,
     decision_tree_reference_table
 )
-from .database_overview import database_overview
+from .database_overview import database_fingerprint, database_overview
+from .ontology_page import ontology_page
 
 @app.route('/idcls', methods=['GET'])
 def idcls():
@@ -355,6 +356,19 @@ def databaseoverview():
     # Summary of the whole database for the "Database contents" page; ?refresh=true skips the cache
     refresh = request.args.get('refresh', 'false').lower() == 'true'
     return app.response_class(database_overview(refresh=refresh), mimetype='application/json')
+
+@app.route('/databasefingerprint', methods=['GET'])
+def databasefingerprint():
+    # Changes with the database: the website uses its data files only if they were built from the same state
+    refresh = request.args.get('refresh', 'false').lower() == 'true'
+    return jsonify({'fingerprint': database_fingerprint(refresh=refresh)})
+
+@app.route('/ontologypage', methods=['GET'])
+def ontologypage():
+    # The "Cell Ontology" page (html) of the database as it is now; rebuilt by itself after a change
+    response = app.response_class(ontology_page(), mimetype='text/html')
+    response.headers['Content-Encoding'] = 'gzip'
+    return response
 
 @app.route('/experiments', methods=['GET'])
 def experiments():

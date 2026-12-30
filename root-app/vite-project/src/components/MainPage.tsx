@@ -52,6 +52,11 @@ const MainPage = () => {
   const [cartData, setCartData] = useState([])
   const [emptyResultsError, setEmptyResultsError] = useState(false) // Error handling for table AND plots
 
+  // Background cell types ("Cell Types" search only): what the query is compared with. Empty = every other cell
+  const [backgroundRows, setBackgroundRows] = useState<any[]>([])
+  const [modelBackground, setModelBackground] = useState<string[]>([])   // labels of the background of the results on screen
+  const [modelMessage, setModelMessage] = useState("")                   // why the model gave no result (shown above the table)
+
   // Props for Cart.tsx use the ones defined above
   const [modelPlotIsLoading, setModelPlotIsLoading] = useState(false) // load plot animation
   const [modelPlotResults, setModelPlotResults] = useState([]) // needs to have empty array?, or else we read undefined ((used for cell types radioValue option))
@@ -232,7 +237,7 @@ interface CellTypeCart {
             The two cards of a row have the same height (sx height 100%; the row stretches its items). */}
         <Grid container spacing={3} alignItems="stretch">
           <Grid item xs={12} md={5} xl={4} sx={{ minWidth: 0 }}>
-            <SectionCard step={1} title="Choose tissues" subtitle="The model uses the cells of the ticked tissues. At least one must be ticked." sx={{ height: '100%' }}>
+            <SectionCard step={1} title="Choose tissues" subtitle="Only antibodies and cell types found in the ticked tissues are tested. The model then compares cells from all tissues." sx={{ height: '100%' }}>
               <TissuesTable setTissueRows={setTissueRows} />
             </SectionCard>
           </Grid>
@@ -262,6 +267,8 @@ interface CellTypeCart {
                   searchRowSelection={searchRowSelection}
                   setSearchRowSelection={setSearchRowSelection}
                   setCartData={setCartData}
+                  backgroundRows={backgroundRows}
+                  setBackgroundRows={setBackgroundRows}
                   radioValue={radioValue}
                 />
               </Stack>
@@ -286,6 +293,11 @@ interface CellTypeCart {
                 setModelResultsDict={setModelResultsDict}
                 setModelPlotResultsDict={setModelPlotResultsDict}
                 setModelAbKeys={setModelAbKeys}
+                backgroundRows={backgroundRows}
+                setBackgroundRows={setBackgroundRows}
+                setModelBackground={setModelBackground}
+                setModelMessage={setModelMessage}
+                setTableIndex={setTableIndex}
               />
             </SectionCard>
           </Grid>
@@ -295,7 +307,8 @@ interface CellTypeCart {
               <Stack spacing={2}>
                 <InfoNote>
                   When searching for cell types, antibodies with positive coefficients are upregulated in the selected cell
-                  populations, and those with negative coefficients are downregulated. When searching for antibodies,
+                  populations, and those with negative coefficients are downregulated, compared with{' '}
+                  {modelBackground.length > 0 ? <b>{modelBackground.join(', ')}</b> : 'all other cells'}. When searching for antibodies,
                   cell types with positive coefficients are those marked by the selected antibodies.
                 </InfoNote>
                 <ModelResultsTable
@@ -309,17 +322,19 @@ interface CellTypeCart {
                   tableIndex={tableIndex}
                   setTableIndex={setTableIndex}
                   modelResultsDict={modelResultsDict}
+                  modelMessage={modelMessage}
                 />
               </Stack>
             </SectionCard>
           </Grid>
 
           <Grid item xs={12} sx={{ minWidth: 0 }}>
-            <SectionCard title="Expression distribution" subtitle="Normalized antibody expression values, highest first.">
+            <SectionCard title="Expression distribution" subtitle="Normalized antibody expression values, in the order of the results table.">
               <Stack spacing={2}>
                 <InfoNote>
                   Antibodies with greater expression in certain cell populations are expected to have higher normalized
-                  values. The plot is sorted in descending order, from highest to lowest expression.
+                  values. The boxes follow the results table, from the highest to the lowest coefficient. Drag across the plot to
+                  zoom in; double-click to zoom out.
                 </InfoNote>
                 <ModelResultsPlot
                   radioValue={radioValue}

@@ -656,7 +656,21 @@ def spark_query_custom_ab_lmm(antibody_id: str,
 
     # # Start LMM
     lmm = smf.mixedlm("normValue ~ cellType", result_df, groups=result_df["idExperiment"])
-    summary_table = lmm.fit(method=["bfgs"])
+    # EDGE CASE: The LMM has no solution for this antibody, or no standard error and p-value
+    # (e.g. too few cells in one group). Skip it, otherwise it would cancel the results of all the others
+    skip_reason = None
+    try:
+        summary_table = lmm.fit(method=["bfgs"])
+        if not np.isfinite(summary_table.bse["cellType"]):
+            skip_reason = "no standard error"
+    except np.linalg.LinAlgError as error:
+        skip_reason = str(error)
+    if skip_reason is not None:
+        n_target = int((result_df["cellType"] == 0).sum())
+        logging.warning(f"LMM of {antibody_id} skipped ({skip_reason}): "
+                        f"{n_target} target cells, {len(result_df) - n_target} background cells")
+        return (antibody_id, )
+
     lmm_res = retrieve_lmm(summary_table)
 
     # Add in p-values manually (with increased precision)

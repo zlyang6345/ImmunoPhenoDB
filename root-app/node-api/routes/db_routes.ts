@@ -15,6 +15,8 @@ import {idCLs,
         databaseStatistics,
         antibodiesTable,
         databaseOverview,
+        databaseFingerprint,
+        ontologyPage,
         antibodyPanelReference,
         findAbsWeb,
         plotAbsWeb,
@@ -31,6 +33,8 @@ router.get('/experiments', experiments)
 router.get('/databasestatistics', databaseStatistics)
 router.get('/antibodiestable', antibodiesTable)
 router.get('/databaseoverview', databaseOverview)
+router.get('/databasefingerprint', databaseFingerprint)
+router.get('/ontologypage', ontologyPage)
 
 router.post('/findabs', findAbs)
 router.post('/plotabs', plotAbs)

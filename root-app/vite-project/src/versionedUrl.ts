@@ -1,5 +1,5 @@
 /*
-Address of a generated data file (public/data/*), with its SHA-256 as the version: "/data/cl_tree.html?v=453f16a6e3be".
+Address of a generated data file (public/data/*), with its SHA-256 as the version: "/data/cell_lineage.json?v=453f16a6e3be".
 
 Why: nginx sends these files without a caching rule, so a browser may keep showing its old copy after an update.
 The small <file>.sha256 next to each file is always read fresh; a changed file gets a new address and is downloaded
@@ -10,7 +10,7 @@ const VERSION_LENGTH = 12      // first characters of the SHA-256: enough to tel
 
 /** `path` with "?v=<start of its SHA-256>"; `path` itself if the checksum file cannot be read.
 
-Parameters: path, e.g. "/data/cl_tree.html" (its checksum: "/data/cl_tree.html.sha256", "<hash>  <file name>")
+Parameters: path, e.g. "/data/cell_lineage.json" (its checksum: "/data/cell_lineage.json.sha256", "<hash>  <file name>")
 Returns: Promise<string> */
 export async function versionedUrl(path: string): Promise<string> {
   try {

@@ -47,7 +47,8 @@ const ModelResultsTable = ({radioValue,
                             modelAbKeys,    // For "Antibodies" radioValue
                             tableIndex,     // For "Antibodies" radioValue
                             setTableIndex,   // For "Antibodies" radioValue
-                            modelResultsDict
+                            modelResultsDict,
+                            modelMessage
                            }:
                            {radioValue: any,
                             modelColumns: any,
@@ -58,7 +59,8 @@ const ModelResultsTable = ({radioValue,
                             modelAbKeys: any,
                             tableIndex: number,
                             setTableIndex: any,
-                            modelResultsDict: any
+                            modelResultsDict: any,
+                            modelMessage: string   // reason shown when there is no result ("" = none)
                            }
                             ) => {
 
@@ -212,11 +214,11 @@ const ModelResultsTable = ({radioValue,
   if (radioValue == "Antibodies" && emptyResultsError == true) {
     error_message =  
         {color: 'error',
-         children: `No results found for antibody ${modelAbKeys[tableIndex]}`}
+         children: modelMessage || `No results found for antibody ${modelAbKeys[tableIndex]}`}
   } else if (radioValue == "Cell Types" && emptyResultsError == true) {
     error_message = {
       color: 'error', 
-      children: 'No results found'
+      children: modelMessage || 'No results found'
     }
   } 
   

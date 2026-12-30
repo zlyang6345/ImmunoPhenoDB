@@ -30,6 +30,8 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
                        searchRowSelection,
                        setSearchRowSelection,
                        setCartData,
+                       backgroundRows,
+                       setBackgroundRows,
                        radioValue,
                       
                       //  setSearchColumns,
@@ -41,6 +43,8 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
                        searchRowSelection: any,
                        setSearchRowSelection: any,
                        setCartData: any,
+                       backgroundRows: any,      // cell types to compare with ("Cell Types" search only)
+                       setBackgroundRows: any,
                        radioValue: any,
                       
                       //  setSearchColumns: any,
@@ -60,7 +64,8 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
   }
 
   function addCellType (cellTypeRow: any) {
-    const existingCellTypes = searchRowSelection.map((ct: any) => ct.idCL)
+    // A cell type is either a target or background, never both
+    const existingCellTypes = [...searchRowSelection, ...backgroundRows].map((ct: any) => ct.idCL)
     if (!existingCellTypes.includes(cellTypeRow.idCL)) {
         searchRowSelection.push(cellTypeRow);
         setSearchRowSelection([...searchRowSelection])
@@ -82,8 +87,19 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
         for (const ct of selectedRows) {
             addCellType(ct)
         }
+        setRowSelection({})   // untick, so the next ticks can go to the background
     }
 }
+
+  // Add the ticked cell types to the background, except those that are already in the query
+  const handleAddBackground = () => {
+    const usedIds = [...searchRowSelection, ...backgroundRows].map((cellType: any) => cellType.idCL)
+    const newRows = Object.keys(rowSelection)
+      .map((key: any) => searchResults[key])
+      .filter((cellType: any) => !usedIds.includes(cellType.idCL))
+    setBackgroundRows([...backgroundRows, ...newRows])
+    setRowSelection({})   // untick, so the next ticks can go to the other group
+  }
 
 // Constantly update cart to reflect current selection/deselection in the meantime
   useEffect(() => {
@@ -94,6 +110,7 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
   useEffect(() => {
     setSearchRowSelection([])
     setCartData([])
+    setBackgroundRows([])
   }, [radioValue])
 
   // Discard selected rows when you re-submit the query
@@ -120,7 +137,15 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
     />
 
     {/* right-aligned under the table: adds the ticked rows to "Your query" */}
-    <LayoutBox sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1.5 }}>
+    <LayoutBox sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 1, mt: 1.5 }}>
+    {radioValue === "Cell Types" &&
+      <Button
+          variant="outlined"
+          startIcon={<AddIcon />}
+          disabled={Object.keys(rowSelection).length === 0}
+          onClick={handleAddBackground}>
+              Add as background
+      </Button>}
     <Button 
         type="submit" 
         variant="contained"

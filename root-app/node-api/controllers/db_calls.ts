@@ -129,6 +129,38 @@ export const antibodiesTable = async(req: any, res: Response) => {
 }
 
 
+// Fingerprint of the live database: the website compares it with the one stored with its data files.
+export const databaseFingerprint = async(req: any, res: Response) => {
+    try{
+        const flask_fingerprint = await axios.get(`${system_URL}/databasefingerprint`, {params: req.query})
+        res.set('Cache-Control', 'no-store')
+        res.status(200).send(flask_fingerprint.data)
+    }
+    catch (error) {
+        if (error) {
+            console.log(error)
+            res.status(400).send("Bad request. Error with databaseFingerprint server request.")
+        }
+    }
+}
+
+// The "Cell Ontology" page (html), built by flask from the database as it is now.
+// Passed on gzip-compressed, as flask sends it. "no-cache": the browser asks on every visit, and gets a short
+// "not modified" (304, by the ETag that express adds) while the page is still the same.
+export const ontologyPage = async(req: any, res: Response) => {
+    try{
+        const flask_page = await axios.get(`${system_URL}/ontologypage`, {responseType: 'arraybuffer', decompress: false})
+        res.set({'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-cache'})
+        res.status(200).send(flask_page.data)
+    }
+    catch (error) {
+        if (error) {
+            console.log(error)
+            res.status(400).send("Bad request. Error with ontologyPage server request.")
+        }
+    }
+}
+
 // Summary of the whole database for the "Database contents" page (cached in Redis by flask).
 // ?refresh=true is passed on: flask then builds the summary anew.
 export const databaseOverview = async(req: any, res: Response) => {
