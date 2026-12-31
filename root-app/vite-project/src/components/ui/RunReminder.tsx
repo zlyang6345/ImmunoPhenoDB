@@ -6,7 +6,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 
 /*
 Pop-up window before a model runs: where the computation happens, and when to use the package instead.
-Used by the Marker search page and the Panel design page; "do not show again" counts for both.
+Used by the pages Marker search, Panel design and Annotate cells; "do not show again" counts for all of them.
 */
 
 const HIDE_REMINDER_KEY = 'immunopheno-hide-run-reminder'   // sessionStorage: kept until the browser tab is closed
@@ -37,8 +37,7 @@ export function useRunReminder({ onRun, runLabel, downloadSize }: { onRun: () =>
           (about {downloadSize}).
         </DialogContentText>
         <DialogContentText sx={{ mb: 1 }}>
-          For heavier work, such as designing antibody panels from more cells, normalizing your data or annotating cells, use
-          the{' '}
+          For heavier work, such as designing antibody panels from more cells or annotating a large dataset, use the{' '}
           <a href="https://immunopheno.readthedocs.io/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>ImmunoPheno Python package</a>.
         </DialogContentText>
         <FormControlLabel

@@ -8,7 +8,7 @@ import { CONTENT_MAX_WIDTH } from './ui/PageParts';
 
 /*
 Top bar of every page (minimal): logo + word mark, the site's pages (the current one in black, the others grey) and
-external links (Documentation, GitHub) on the right. Below 900 px the links move into a menu button.
+external links (Documentation, GitHub) on the right. Below 1200 px the links move into a menu button.
 */
 
 // First what the database holds, then the tools that compute something from it
@@ -18,6 +18,7 @@ const PAGES = [
   { label: 'Cell Ontology', href: '/ontology' },
   { label: 'Marker search', href: '/search' },
   { label: 'Panel design', href: '/panel' },
+  { label: 'Annotate cells', href: '/annotate' },
 ];
 const EXTERNAL = [
   { label: 'Documentation', href: 'https://immunopheno.readthedocs.io/en/main/index.html' },
@@ -49,7 +50,7 @@ const NavBar = () => {
         </Link>
 
         {/* Wide screens: links in the bar */}
-        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5, flexGrow: 1 }}>
+        <Box sx={{ display: { xs: 'none', lg: 'flex' }, gap: 0.5, flexGrow: 1 }}>
           {PAGES.map((page) => {
             const current = isCurrent(page.href);
             return (
@@ -62,7 +63,7 @@ const NavBar = () => {
             );
           })}
         </Box>
-        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
+        <Box sx={{ display: { xs: 'none', lg: 'flex' }, gap: 0.5 }}>
           {EXTERNAL.map((link) => (
             <Button key={link.href} href={link.href} target="_blank" rel="noreferrer"
               endIcon={<OpenInNewIcon sx={{ fontSize: '14px !important' }} />}
@@ -73,7 +74,7 @@ const NavBar = () => {
         </Box>
 
         {/* Narrow screens: one menu button */}
-        <Box sx={{ display: { xs: 'flex', md: 'none' }, ml: 'auto' }}>
+        <Box sx={{ display: { xs: 'flex', lg: 'none' }, ml: 'auto' }}>
           <IconButton aria-label="Open the menu" onClick={(event) => setMenuAnchor(event.currentTarget)}>
             <MenuIcon />
           </IconButton>

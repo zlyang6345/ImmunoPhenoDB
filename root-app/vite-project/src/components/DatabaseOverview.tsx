@@ -37,6 +37,8 @@ const URL = "" // empty so NGINX sends /api/ to the node server (as in the other
 const ALL_TISSUES = 'all';
 const TOP_TARGETS = 30;         // antibody targets shown before "All" is chosen (most experiments first)
 const BAR_HEIGHT = 22;          // px per bar of a horizontal bar chart
+const GLANCE_MARGIN = { l: 206, r: 24, t: 8, b: 40 };   // px; the same for both charts, so their bars get the same width
+const EXPERIMENT_PANELS = [[0, 0.29], [0.355, 0.645], [0.71, 1]];   // left and right end of the three equal panels
 const LINEAGE_LABELS_SHOWN = 6; // cell types named in the hover of a lineage bar
 const LINEAGE_FILE = '/data/cell_lineage.json';
 const INITIAL_TABLE_STATE = { density: 'compact' as const, pagination: { pageIndex: 0, pageSize: 10 } };
@@ -114,6 +116,7 @@ const DatabaseOverview = () => {
       tissueCells.map((t) => `<b>${t.name}</b> (${t.idBTO})<br>${formatNumber(t.n_cells)} cells in ${t.n_experiments} experiments`),
       tissueCells.map((t) => tissue === ALL_TISSUES || t.idBTO === tissue))],   // selected tissue blue, others gray
     layout: {
+      margin: GLANCE_MARGIN,
       yaxis: axis({ autorange: 'reversed', showgrid: false }),
       xaxis: axis({ title: { text: 'Cells', font: { color: COLORS.textSecondary, size: 12 } } }),
     },
@@ -138,9 +141,9 @@ const DatabaseOverview = () => {
       layout: {
         margin: { l: 8, r: 16, t: 28, b: 40 },
         yaxis: axis({ autorange: 'reversed', showgrid: false }),
-        xaxis: axis({ domain: [0, 0.42] }),
-        xaxis2: axis({ domain: [0.48, 0.72], anchor: 'y' }),
-        xaxis3: axis({ domain: [0.78, 1], anchor: 'y' }),
+        xaxis: axis({ domain: EXPERIMENT_PANELS[0] }),
+        xaxis2: axis({ domain: EXPERIMENT_PANELS[1], anchor: 'y' }),
+        xaxis3: axis({ domain: EXPERIMENT_PANELS[2], anchor: 'y' }),
         annotations: [panelTitle('Cells', 'x'), panelTitle('Antibodies measured', 'x2'), panelTitle('Cell types', 'x3')],
       },
       height: Math.max(160, ranked.length * BAR_HEIGHT + 80),
@@ -163,6 +166,7 @@ const DatabaseOverview = () => {
       textfont: { color: COLORS.textSecondary, size: 12 },
     }],
     layout: {
+      margin: GLANCE_MARGIN,
       yaxis: axis({ autorange: 'reversed', showgrid: false }),
       xaxis: axis({ title: { text: 'Cell types', font: { color: COLORS.textSecondary, size: 12 } } }),
     },
@@ -334,16 +338,16 @@ const DatabaseOverview = () => {
         <SectionTitle eyebrow="At a glance" title="Tissues and cell lineages"
           subtitle={`${formatNumber(totals.cell_labels)} cell types across ${totals.experiments} experiments.`} />
         <Grid container spacing={3}>
-          <Grid item xs={12} md={5}>
+          <Grid item xs={12} md={6}>
             <SectionCard title="Cells per tissue" subtitle="Click a bar to show only that tissue; click it again for all tissues." sx={{ height: '100%' }}>
               <PlotlyChart data={tissueChart.data} layout={tissueChart.layout} height={glanceHeight}
                 onClick={toggleTissue} ariaLabel="Bar chart of the number of cells per tissue" />
             </SectionCard>
           </Grid>
           {lineageFile && (
-            <Grid item xs={12} md={7}>
+            <Grid item xs={12} md={6}>
               <SectionCard title="Cell types per lineage" sx={{ height: '100%' }}
-                subtitle={`How many cell types each broad lineage is split into (Cell Ontology ${lineageFile.release}). Hover a bar for its cells and cell types.`}>
+                subtitle={`Lineages from the Cell Ontology (${lineageFile.release}). Hover a bar for its cell types.`}>
                 <PlotlyChart data={lineageChart.data} layout={lineageChart.layout} height={lineageChart.height}
                   ariaLabel="Bar chart of the number of cell types per cell lineage" />
               </SectionCard>
