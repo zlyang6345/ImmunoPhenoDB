@@ -299,7 +299,7 @@ const DatabaseOverview = () => {
           proteotranscriptomic datasets (CITE-seq, Abseq, REAP-seq). The ImmunoPheno database holds their structured,
           harmonized data. This web application lets you query it without installing
           the <Link href="https://github.com/CamaraLab/ImmunoPheno">ImmunoPheno</Link> Python package, to find antibodies
-          that mark specific cell populations for your panel. To begin, go to <Link href="/search">Marker search</Link> and
+          that mark specific cell populations for your panel. To begin, go to <Link href="/search">Find marker antibodies</Link> and
           look up antibodies or cell types; browse every annotated cell type on the <Link href="/ontology">Cell Ontology</Link>.
         </>}
       >

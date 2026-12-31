@@ -20,7 +20,7 @@ import { TABLE_STYLE } from './ui/tableStyle'
 import { versionedUrl } from '../versionedUrl'
 
 /*
-"Annotate cells" page (/annotate): cell types for the visitor's own cells. They open a table of raw antibody counts and a
+"Annotate your cells" page (/annotate): cell types for the visitor's own cells. They open a table of raw antibody counts and a
 list with the RRID of each antibody, check which antibody each column is, and get the cell type of the most similar database cells. The method is the package's
 (immunopheno/cell_annotation.py) and runs in the visitor's browser: the files never leave their computer.
 */
@@ -336,8 +336,7 @@ const AnnotateCells = () => {
     <Box>
       <PageHeader
         compact
-        eyebrow="Annotate cells"
-        title="Find the cell types in your data"
+        title="Annotate your cells"
         description="Open your antibody counts and the list of your antibodies. Each of your cells gets the cell type of the most similar cells in the database."
       />
       <PageBody>

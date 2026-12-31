@@ -12,7 +12,7 @@ import { cellTypeOptions } from '../databaseLists';
 import { readPageQuery } from '../pageQuery';
 
 /*
-"Marker search" page (/search): the linear mixed effects model of ImmunoPheno, in four steps (the cards are numbered):
+"Find marker antibodies" page (/search): the linear mixed effects model of ImmunoPheno, in four steps (the cards are numbered):
   1 Choose tissues (TissuesTable)   2 Search antibodies or cell types (RadioSearchField + SelectionTable)
   3 Your query (Cart: Clear, Run)   4 Results (ModelResultsTable), then the expression plot (ModelResultsPlot)
 The state below is shared by these components; only the layout of this page changed in 2026-12.
@@ -228,8 +228,7 @@ interface CellTypeCart {
       {/* ---------- header: what the search does and its four steps ---------- */}
       <PageHeader
         compact
-        eyebrow="Marker search"
-        title="Find antibodies and cell types"
+        title="Find marker antibodies"
         description={<>
           A linear mixed effects model finds antibodies that mark one or more cell populations (when you search by
           cell type), or cell types marked by one or more antibodies (when you search by antibody).

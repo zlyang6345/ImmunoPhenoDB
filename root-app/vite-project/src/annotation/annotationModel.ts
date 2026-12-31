@@ -1,5 +1,5 @@
 /*
-The Annotate cells page's access to the cell annotation. The model is Python, from the immunopheno package, and runs in
+The "Annotate your cells" page's access to the cell annotation. The model is Python, from the immunopheno package, and runs in
 the visitor's browser (annotationWorker.ts). There is no second version of it here.
 */
 

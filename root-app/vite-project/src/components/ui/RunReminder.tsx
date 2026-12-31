@@ -6,7 +6,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 
 /*
 Pop-up window before a model runs: where the computation happens, and when to use the package instead.
-Used by the pages Marker search, Panel design and Annotate cells; "do not show again" counts for all of them.
+Used by the pages "Find marker antibodies", "Design an antibody panel" and "Annotate your cells"; "do not show again" counts for all of them.
 */
 
 const HIDE_REMINDER_KEY = 'immunopheno-hide-run-reminder'   // sessionStorage: kept until the browser tab is closed

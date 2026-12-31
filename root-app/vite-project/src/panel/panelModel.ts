@@ -1,5 +1,5 @@
 /*
-The Panel design page's access to the panel model. The model is Python, from the immunopheno package, and runs in the
+The "Design an antibody panel" page's access to the panel model. The model is Python, from the immunopheno package, and runs in the
 visitor's browser (panelWorker.ts). There is no second version of it here.
 */
 

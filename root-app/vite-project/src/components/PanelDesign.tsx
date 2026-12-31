@@ -16,7 +16,7 @@ import { type Panel, type PanelAntibody, type PanelNode, designPanel, MERGE_OPTI
 import { readPageQuery } from '../pageQuery'
 
 /*
-"Panel design" page (/panel): the few antibodies that best separate the chosen cell types from each other and from the
+"Design an antibody panel" page (/panel): the few antibodies that best separate the chosen cell types from each other and from the
 background. The model is the package's (immunopheno/panel_model.py: a decision tree) and runs in the visitor's browser,
 on a sample of the database's cells, which the server keeps up to date by itself (panelWorker.ts). The page can be opened with cell types in its address:
 /panel?target=CL:0000236,CL:0000084&background=CL:0000113
@@ -163,7 +163,6 @@ const PanelDesign = () => {
     <Box>
       <PageHeader
         compact
-        eyebrow="Panel design"
         title="Design an antibody panel"
         description="Which few antibodies best separate your cell types from each other and from the rest? A decision tree picks them from the antibodies in the database, and suggests gates."
       />

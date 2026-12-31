@@ -84,7 +84,6 @@ const FindExperiments = () => {
     <Box>
       <PageHeader
         compact
-        eyebrow="Experiments"
         title="Find experiments"
         description="Which experiments have the cell types you need, with the antibodies you need? Fill in one field or several."
       />

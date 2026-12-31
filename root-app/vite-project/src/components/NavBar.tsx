@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { AppBar, Box, Button, IconButton, Link, Menu, MenuItem, Toolbar } from '@mui/material';
+import { AppBar, Box, Button, IconButton, Link, ListItemText, ListSubheader, Menu, MenuItem, Toolbar } from '@mui/material';
+import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import MenuIcon from '@mui/icons-material/Menu';
 import OpenInNewIcon from '@mui/icons-material/OpenInNew';
 
@@ -7,19 +8,24 @@ import { BRAND } from '../theme';
 import { CONTENT_MAX_WIDTH } from './ui/PageParts';
 
 /*
-Top bar of every page (minimal): logo + word mark, the site's pages (the current one in black, the others grey) and
-external links (Documentation, GitHub) on the right. Below 1200 px the links move into a menu button.
+Top bar of every page (minimal): logo + word mark, the pages that show the database, "Start" with the list of tasks, and
+external links (Documentation, GitHub) on the right. The current page is black, the others are grey; on the page of a
+task, "Start" is black. Below 900 px everything moves into one menu button.
 */
 
-// First what the database holds, then the tools that compute something from it
-const PAGES = [
+// Pages that show what the database holds
+const DATABASE_PAGES = [
   { label: 'Home', href: '/' },
-  { label: 'Experiments', href: '/experiments' },
   { label: 'Cell Ontology', href: '/ontology' },
-  { label: 'Marker search', href: '/search' },
-  { label: 'Panel design', href: '/panel' },
-  { label: 'Annotate cells', href: '/annotate' },
 ];
+// Pages on which the visitor does something, listed under "Start". The label is also the title of the page.
+const TASK_PAGES = [
+  { label: 'Find experiments', note: 'With your cell types, antibodies and tissues', href: '/experiments' },
+  { label: 'Find marker antibodies', note: 'For your cell types, or cell types for your antibodies', href: '/search' },
+  { label: 'Design an antibody panel', note: 'The few antibodies that best separate your cell types', href: '/panel' },
+  { label: 'Annotate your cells', note: 'Cell types for your own antibody counts', href: '/annotate' },
+];
+const PAGES = [...DATABASE_PAGES, ...TASK_PAGES];
 const EXTERNAL = [
   { label: 'Documentation', href: 'https://immunopheno.readthedocs.io/en/main/index.html' },
   { label: 'GitHub', href: 'https://github.com/CamaraLab/ImmunoPheno' },
@@ -32,8 +38,19 @@ function isCurrent(href: string): boolean {
   return path.startsWith(href);
 }
 
+/** Style of a link in the bar: black for the current page, grey for the others. */
+function barLinkStyle(current: boolean) {
+  return {
+    color: current ? BRAND.ink : BRAND.muted, fontSize: 14.5, px: 1.5,
+    '&:hover': { color: BRAND.ink, backgroundColor: 'transparent' },
+  };
+}
+
 const NavBar = () => {
-  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  // The element a menu hangs from; null = the menu is closed
+  const [startAnchor, setStartAnchor] = useState<HTMLElement | null>(null);    // "Start" (wide screens)
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);      // menu button (narrow screens)
+  const isTaskPage = TASK_PAGES.some((page) => isCurrent(page.href));
 
   return (
     <AppBar position="sticky" elevation={0} sx={{
@@ -50,20 +67,33 @@ const NavBar = () => {
         </Link>
 
         {/* Wide screens: links in the bar */}
-        <Box sx={{ display: { xs: 'none', lg: 'flex' }, gap: 0.5, flexGrow: 1 }}>
-          {PAGES.map((page) => {
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5, flexGrow: 1 }}>
+          {DATABASE_PAGES.map((page) => {
             const current = isCurrent(page.href);
             return (
-              <Button key={page.href} href={page.href} aria-current={current ? 'page' : undefined} sx={{
-                color: current ? BRAND.ink : BRAND.muted, fontSize: 14.5, px: 1.5,
-                '&:hover': { color: BRAND.ink, backgroundColor: 'transparent' },
-              }}>
+              <Button key={page.href} href={page.href} aria-current={current ? 'page' : undefined} sx={barLinkStyle(current)}>
                 {page.label}
               </Button>
             );
           })}
+          <Button id="start-button" aria-haspopup="true" aria-expanded={Boolean(startAnchor)}
+            aria-controls={startAnchor ? 'start-menu' : undefined}
+            onClick={(event) => setStartAnchor(event.currentTarget)}
+            endIcon={<KeyboardArrowDownIcon sx={{ ml: -0.5, transform: startAnchor ? 'rotate(180deg)' : 'none' }} />}
+            sx={barLinkStyle(isTaskPage || Boolean(startAnchor))}>
+            Start
+          </Button>
+          <Menu id="start-menu" anchorEl={startAnchor} open={Boolean(startAnchor)} onClose={() => setStartAnchor(null)}
+            MenuListProps={{ 'aria-labelledby': 'start-button' }}>
+            {TASK_PAGES.map((page) => (
+              <MenuItem key={page.href} component="a" href={page.href} selected={isCurrent(page.href)}
+                aria-current={isCurrent(page.href) ? 'page' : undefined}>
+                <ListItemText primary={page.label} secondary={page.note} />
+              </MenuItem>
+            ))}
+          </Menu>
         </Box>
-        <Box sx={{ display: { xs: 'none', lg: 'flex' }, gap: 0.5 }}>
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 0.5 }}>
           {EXTERNAL.map((link) => (
             <Button key={link.href} href={link.href} target="_blank" rel="noreferrer"
               endIcon={<OpenInNewIcon sx={{ fontSize: '14px !important' }} />}
@@ -74,13 +104,19 @@ const NavBar = () => {
         </Box>
 
         {/* Narrow screens: one menu button */}
-        <Box sx={{ display: { xs: 'flex', lg: 'none' }, ml: 'auto' }}>
+        <Box sx={{ display: { xs: 'flex', md: 'none' }, ml: 'auto' }}>
           <IconButton aria-label="Open the menu" onClick={(event) => setMenuAnchor(event.currentTarget)}>
             <MenuIcon />
           </IconButton>
           <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
-            {PAGES.map((page) => (
+            {DATABASE_PAGES.map((page) => (
               <MenuItem key={page.href} component="a" href={page.href} selected={isCurrent(page.href)}>{page.label}</MenuItem>
+            ))}
+            <ListSubheader sx={{ lineHeight: '32px' }}>Start</ListSubheader>
+            {TASK_PAGES.map((page) => (
+              <MenuItem key={page.href} component="a" href={page.href} selected={isCurrent(page.href)} sx={{ pl: 4 }}>
+                {page.label}
+              </MenuItem>
             ))}
             {EXTERNAL.map((link) => (
               <MenuItem key={link.href} component="a" href={link.href} target="_blank" rel="noreferrer">

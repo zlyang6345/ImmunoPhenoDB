@@ -1,5 +1,5 @@
 /*
-The Marker search page's access to the search model. The model itself is Python, from the immunopheno package, and runs in the
+The "Find marker antibodies" page's access to the search model. The model itself is Python, from the immunopheno package, and runs in the
 visitor's browser (searchWorker.ts). There is no second version of it here: this file only passes requests on.
 */
 

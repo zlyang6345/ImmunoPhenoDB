@@ -5,7 +5,7 @@ import { type CellTypeOption, antibodyList, cellTypeOptions, tissueList } from '
 import type { Tissue } from '../overview/overviewData'
 
 /*
-Fields to pick cell types, antibodies and tissues by typing (Panel design and Find experiments pages).
+Fields to pick cell types, antibodies and tissues by typing ("Design an antibody panel" and "Find experiments" pages).
 */
 
 interface PickerText { label: string; helperText?: string; placeholder?: string }

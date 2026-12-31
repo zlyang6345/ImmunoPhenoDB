@@ -5,7 +5,7 @@ import PlotlyLoad from './PlotlyLoad'
 import type { AntibodyBox, CellTypeBox } from '../search/searchModel'
 
 /*
-"Expression distribution" of the Marker search page: turns the boxes of the last search into the rows of DistributionChart.
+"Expression distribution" of the "Find marker antibodies" page: turns the boxes of the last search into the rows of DistributionChart.
   "Cell Types" search   one row per antibody, with a target and (if chosen) a background box
   "Antibodies" search   one row per cell type, for the antibody whose results table is open
 */
