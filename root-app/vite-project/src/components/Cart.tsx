@@ -24,7 +24,7 @@ import {
   } from 'material-react-table';
   
 import _ from 'underscore';
-import { antibodyBoxes, cellTypeBoxes, findAntibodies, findCellTypes, loadBoxData, loadModelData } from '../search/searchModel';
+import { antibodyBoxes, cellTypeBoxes, findAntibodies, findCellTypes, prepareSearch } from '../search/searchModel';
 import { DATA_STATUS_MESSAGE, dataStatus } from '../dataStatus';
 import { Delete } from '@mui/icons-material';
 import ReactGA from "react-ga4";
@@ -35,7 +35,7 @@ Actions, Antibody ID/Cell Ontology ID, and Antibody Target/Cell Type.
 
 There are two action buttons below the table, called "Clear" and "Run"
 "Clear" removes all rows in the table
-"Run" computes the model in the browser (search/searchModel.ts), not on the server.
+"Run" computes the model in the browser (the immunopheno package's Python model, search/searchWorker.ts), not on the server.
 A pop-up window says so first (RunReminder), and the model starts from there
 If antibodies are present, it finds the cell types they mark
 If cell types are present, it finds the antibodies that mark them
@@ -93,7 +93,7 @@ const RunReminder = ({ open, onCancel, onRun }: { open: boolean, onCancel: () =>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>
           Due to limited server resources, the computation is done in your browser. The first run also downloads the data
-          (about 2MB).
+          (about 11MB).
         </DialogContentText>
         <DialogContentText sx={{ mb: 1 }}>
           For heavier work, such as designing antibody panels, normalizing your data or annotating cells, use
@@ -263,7 +263,7 @@ const Cart = ({cartData,
     else setModelResults([])
   }
 
-  // Run the model in the browser: first the results table, then the box plots (their data is a second download)
+  // Run the model in the browser: first the results table, then the box plots
   const handleRunLMM = async () => {
     // Send the event to Google Analytics
     ReactGA.event({
@@ -287,7 +287,7 @@ const Cart = ({cartData,
     const tissueIds = tissueRows.map((tissueRow: any) => tissueRow.idBTO)
     try {
       // Only use the data files if they were built from the database as it is now
-      const [data, status] = await Promise.all([loadModelData(), dataStatus()])
+      const status = await dataStatus()
       if (status !== 'current') {
         showMessageOnly(DATA_STATUS_MESSAGE[status])
         return
@@ -298,7 +298,7 @@ const Cart = ({cartData,
         const backgroundIds = backgroundRows.map((backgroundRow: any) => backgroundRow.idCL)   // empty = every other cell
         setModelBackground(backgroundRows.map((backgroundRow: any) => backgroundRow.label))
 
-        const { rows, message } = findAntibodies(data, targetIds, tissueIds, backgroundIds)
+        const { rows, message } = await findAntibodies(targetIds, tissueIds, backgroundIds)
         setModelColumns(format_findabsweb_columns(AntibodyLMMColumns, [...targetIds, ...backgroundIds], backgroundIds))
         setModelResults(rows)
         setModelMessage(message)
@@ -306,14 +306,15 @@ const Cart = ({cartData,
 
         if (rows.length > 0) {
           setModelPlotIsLoading(true)
-          setModelPlotResults(antibodyBoxes(data, await loadBoxData(), rows, targetIds, backgroundIds))
+          setModelPlotResults(await antibodyBoxes(rows, targetIds, backgroundIds))
         }
       }
 
       else if (radioValue === "Antibodies") {
         // One result table and one plot per antibody; an antibody without results keeps an empty table
         const antibodyIds: string[] = cartData.map((cartRow: any) => cartRow.idAntibody)
-        const tables = Object.fromEntries(antibodyIds.map((id) => [id, findCellTypes(data, id, tissueIds)]))
+        const tables = Object.fromEntries(await Promise.all(
+          antibodyIds.map(async (id) => [id, await findCellTypes(id, tissueIds)] as const)))
         setModelColumns(CellTypeLMMColumns)
         setModelResultsDict(tables)
         setModelAbKeys(antibodyIds)
@@ -321,12 +322,12 @@ const Cart = ({cartData,
         setModelIsLoading(false)
 
         setModelPlotIsLoading(true)
-        const boxData = await loadBoxData()
-        setModelPlotResultsDict(new Map(antibodyIds.map((id) => [id, cellTypeBoxes(data, boxData, id, tables[id])])))
+        setModelPlotResultsDict(new Map(await Promise.all(
+          antibodyIds.map(async (id) => [id, await cellTypeBoxes(id, tables[id])] as const))))
       }
     } catch (error) {
       console.error("Search model:", error)
-      showMessageOnly("The data for the model could not be loaded. Please check your connection and try again.")
+      showMessageOnly("The model could not be loaded. Please check your connection and try again.")
     } finally {
       setModelIsLoading(false)
       setModelPlotIsLoading(false)
@@ -336,6 +337,10 @@ const Cart = ({cartData,
   
   // Ask for the status when the page opens, so that "Run model" does not have to wait for it
   useEffect(() => { dataStatus() }, [])
+
+  // Start Python in the background with the first item of the query. A failure is reported by "Run model", which tries again
+  const hasQuery = cartData.length > 0
+  useEffect(() => { if (hasQuery) prepareSearch().catch(() => {}) }, [hasQuery])
 
   // "Run model" button: remind first, unless the visitor switched the reminder off
   const handleRunClick = () => {

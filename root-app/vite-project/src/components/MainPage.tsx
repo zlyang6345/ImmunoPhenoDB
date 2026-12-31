@@ -333,8 +333,9 @@ interface CellTypeCart {
               <Stack spacing={2}>
                 <InfoNote>
                   Antibodies with greater expression in certain cell populations are expected to have higher normalized
-                  values. The boxes follow the results table, from the highest to the lowest coefficient. Drag across the plot to
-                  zoom in; double-click to zoom out.
+                  values. The rows follow the results table, from the highest to the lowest coefficient. Box: the middle half of
+                  the cells, with a line at the median; thin line: from the lowest to the highest cell. Point at a row for its
+                  values.
                 </InfoNote>
                 <ModelResultsPlot
                   radioValue={radioValue}
@@ -343,7 +344,6 @@ interface CellTypeCart {
                   modelAbKeys={modelAbKeys}
                   tableIndex={tableIndex}
                   modelPlotResultsDict={modelPlotResultsDict}
-                  emptyResultsError={emptyResultsError}
                 />
               </Stack>
             </SectionCard>
