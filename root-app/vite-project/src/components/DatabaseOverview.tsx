@@ -295,12 +295,22 @@ const DatabaseOverview = () => {
         eyebrow="Single-cell proteotranscriptomic reference database"
         title="ImmunoPheno"
         description={<>
-          A computational platform for the design and analysis of immunophenotyping experiments, built on published
-          proteotranscriptomic datasets (CITE-seq, Abseq, REAP-seq). The ImmunoPheno database holds their structured,
-          harmonized data. This web application lets you query it without installing
-          the <Link href="https://github.com/CamaraLab/ImmunoPheno">ImmunoPheno</Link> Python package, to find antibodies
-          that mark specific cell populations for your panel. To begin, go to <Link href="/search">Find marker antibodies</Link> and
-          look up antibodies or cell types; browse every annotated cell type on the <Link href="/ontology">Cell Ontology</Link>.
+          Plan and analyze immunophenotyping experiments with published single-cell data. The database brings together
+          CITE-seq, Abseq and REAP-seq datasets, which measure proteins and RNA in the same cells.
+          <Box component="p" sx={{ mt: 2, mb: 0 }}>
+            Choose a task under <b>Start</b> in the menu, or browse every cell type on
+            the <Link href="/ontology">Cell Ontology</Link>.
+          </Box>
+          {/* The limits: MAX_CELLS and the raw counts in cell_annotation.py, the sampled cells of /api/panelcells */}
+          <Box component="p" sx={{ mt: 2, mb: 0 }}>
+            <b>This website is a lighter version of ImmunoPheno.</b> It computes in your browser, so panel design and cell
+            annotation use a sample of the database. Annotation takes raw CITE-seq counts, up to 20,000 cells, and most
+            settings are fixed.
+          </Box>
+          <Box component="p" sx={{ mt: 2, mb: 0 }}>
+            <b>For full access, use the <Link href="https://github.com/CamaraLab/ImmunoPheno">ImmunoPheno Python package</Link>.</b> It
+            has every function and setting, and also works with larger datasets and cytometry data.
+          </Box>
         </>}
       >
         <Grid container columnSpacing={3} rowSpacing={4}>
