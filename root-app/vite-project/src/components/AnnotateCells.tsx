@@ -111,14 +111,14 @@ interface AntibodyRow extends FileColumn { position: number }
 
 const antibodyName = ({ name, clone }: AntibodyOption) => `${name} · ${clone ? `clone ${clone}` : 'any clone'}`
 
-/** Card 2: which antibody each column is. First the columns that are not used, then those matched by name only. */
+/** Card 2: which antibody each column is. First the columns matched by clone, then by name only, last those not used. */
 const AntibodyTable = ({ content, choice, onChoice }: {
   content: FileContent; choice: Record<number, string>; onChoice: (choice: Record<number, string>) => void;
 }) => {
   const options = useMemo(() => new Map(content.choices.map((option) => [option.key, option])), [content])
   const rows = useMemo<AntibodyRow[]>(() => {
     const certainty = ({ key }: FileColumn) => (key === null ? 0 : options.get(key)?.clone ? 2 : 1)
-    return content.columns.map((column, position) => ({ ...column, position })).sort((a, b) => certainty(a) - certainty(b))
+    return content.columns.map((column, position) => ({ ...column, position })).sort((a, b) => certainty(b) - certainty(a))
   }, [content, options])
   const columns = useMemo<MRT_ColumnDef<AntibodyRow>[]>(() => [
     { accessorKey: 'name', header: 'In your counts', size: 170 },
@@ -353,7 +353,7 @@ const AnnotateCells = () => {
 
         {content && (
           <SectionCard step={2} title="Check the antibodies"
-            subtitle={`${number(content.cells)} cells. ${nChosen} of ${content.columns.length} columns are used: ${nByClone} matched by clone, ${nChosen - nByClone} by target only. Correct a wrong one, or empty it to leave it out.`}>
+            subtitle={`${number(content.cells)} cells. ${nChosen} of ${content.columns.length} columns are used: ${nByClone} matched by clone, ${nChosen - nByClone} by target only.${nChosen < content.columns.length ? ' Those not used are at the end of the table.' : ''} Correct a wrong one, or empty it to leave it out.`}>
             <Stack spacing={2.5}>
               {!antibodyList && (
                 <Alert severity="info">

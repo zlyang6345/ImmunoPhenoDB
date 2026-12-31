@@ -529,21 +529,19 @@ class Mapping:
         # Combine all matrices
         k_matrix = nn_m1 + nn_m2 + nn_m3 + nn_m4
 
-        # Create sparse matrix with anchor cells
-        anchor_only = coo_matrix((np.ones(len(anchor_df)), (anchor_df.iloc[:, 0], anchor_df.iloc[:, 1])),
-                                 shape=(total_cells, total_cells))
+        # Shared neighbors of the two cells of each anchor. Only the anchors are computed: the product of k_matrix with
+        # itself, for all pairs of cells, needs several GB
+        anchor_cells = anchor_df.sort_values(['cellr', 'cellq'])
+        cell_r = anchor_cells['cellr'].to_numpy()
+        cell_q = anchor_cells['cellq'].to_numpy()
+        num_shared = np.asarray(k_matrix[cell_r].multiply(k_matrix[cell_q]).sum(axis=1)).ravel().astype(float)
 
-        # Calculate Jaccard similarity
-        jaccard_dist = k_matrix.dot(k_matrix.transpose())
-
-        # Element-wise multiplication
-        anchor_matrix = jaccard_dist.multiply(anchor_only).tocoo()
-
-        # Create new anchor matrix
+        # Create new anchor matrix; anchors without shared neighbors are left out
+        has_shared = num_shared > 0
         anchor_new = pd.DataFrame({
-            'cellr': anchor_matrix.row,
-            'cellq': anchor_matrix.col,
-            'score': anchor_matrix.data
+            'cellr': cell_r[has_shared].astype("int32"),
+            'cellq': cell_q[has_shared].astype("int32"),
+            'score': num_shared[has_shared]
         })
 
         # Rescale scores
