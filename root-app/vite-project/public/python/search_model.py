@@ -54,12 +54,16 @@ def load_model_data(content: bytes) -> dict:
         "cell_types"   : [[idCL, label]], (n_cell_types,)
         "antibodies"   : [[idAntibody, abTarget]], (n_antibodies,)
         "descendants"  : [[positions in "cell_types"]], (n_cell_types,)
+        "parents"      : [[idCL, label, [positions in "cell_types"]]], (n_parents,), cell types without cells of their
+                         own but with cells below them, e.g. "lymphocyte"
+        "groups"       : {idCL: set of positions}, the same parents, for _family()
         ROW_COLUMNS    : np.ndarray, (n_groups,) each, one value per antibody x experiment x cell type;
                          "antibody", "experiment", "cell_type" are positions in the lists above
     """
     data = _read_json(content)
     for column in ROW_COLUMNS:
         data[column] = np.asarray(data[column])
+    data["groups"] = {cl_id: set(positions) for cl_id, _label, positions in data.get("parents", [])}
     return data
 
 
@@ -312,7 +316,7 @@ def find_antibodies(data: dict, target_ids: list, tissue_ids: list = None, backg
     """
     families, backgrounds = _target_and_background(data, target_ids, background_ids)
     target = set().union(*families.values())
-    labels = dict(data["cell_types"])
+    labels = {**dict(data["cell_types"]), **{cl_id: label for cl_id, label, _positions in data.get("parents", [])}}
     inside_target = [labels.get(cl_id, cl_id) for cl_id, positions in backgrounds.items() if not positions]
     if inside_target:
         names = '", "'.join(inside_target)

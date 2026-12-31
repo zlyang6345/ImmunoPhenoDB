@@ -124,6 +124,7 @@ const SelectionTable = ({searchResults, // This is retrieved from the API call m
     <div>
     <MaterialReactTable
       {...TABLE_STYLE}
+      key={searchColumns[0]?.accessorKey}   // a new table when the columns change: else it keeps the old column order
       columns={searchColumns}
       data={searchResults}
       enableRowSelection

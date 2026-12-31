@@ -243,7 +243,7 @@ interface CellTypeCart {
           </Grid>
 
           <Grid item xs={12} md={7} xl={8} sx={{ minWidth: 0 }}>
-            <SectionCard step={2} title="Search the database" subtitle="Pick what to search, type a phrase, then tick the rows you want." sx={{ height: '100%' }}>
+            <SectionCard step={2} title="Search the database" subtitle="Pick what to search, type a phrase, then tick the rows you want. A parent cell type, such as lymphocyte, includes all of its subtypes." sx={{ height: '100%' }}>
               <Stack spacing={2}>
                 <RadioSearchField
                   radioValue={radioValue}

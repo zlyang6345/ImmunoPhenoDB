@@ -70,6 +70,9 @@ interface CellTypeTable {
     idCL: string;
     label: string;
     idExperiment: string[];
+    nCells: number;         // cells of this type and of every type below it
+    nSubtypes: number;      // cell types of the database below it in the Cell Ontology
+    foundUnder: string;     // "" = found by its name; else the found parent type that it belongs to
 }
 
 interface AntibodyCart {
@@ -80,6 +83,20 @@ interface AntibodyCart {
 interface CellTypeCart {
     idCL: string;
     label: string;
+}
+
+// Name of a found cell type, with a second line for parent types ("lymphocyte") and for the types found below them
+const CellTypeName = ({ cellType }: { cellType: CellTypeTable }) => {
+    const notes = [
+        cellType.foundUnder && `under ${cellType.foundUnder}`,
+        cellType.nSubtypes > 0 && `includes ${cellType.nSubtypes} subtype${cellType.nSubtypes > 1 ? 's' : ''}`,
+    ].filter(Boolean)
+    return (
+        <div>
+            <Typography variant="body2" sx={{ fontWeight: cellType.foundUnder ? 400 : 600 }}>{cellType.label}</Typography>
+            {notes.length > 0 && <Typography variant="caption" color="text.secondary">{notes.join(' · ')}</Typography>}
+        </div>
+    )
 }
 
 // Helper functions 
@@ -193,16 +210,26 @@ const RadioSearchField = ({radioValue,
     const CellTypeColumns = useMemo<MRT_ColumnDef<CellTypeTable>[]>(
       () => [
           {
-            accessorKey: "idCL",
-            header: "Cell Ontology ID",
+            accessorKey: "label",
+            header: "Cell Type",
+            size: 280,
+            Cell: ({ row }) => <CellTypeName cellType={row.original} />,
           },
           {
-            accessorKey: "label",
-            header: "Cell Type"
+            accessorKey: "nCells",
+            header: "Cells",
+            size: 130,
+            Cell: ({ row }) => row.original.nCells.toLocaleString('en-US'),   // cells of the subtypes included
+          },
+          {
+            accessorKey: "idCL",
+            header: "Cell Ontology ID",
+            size: 190,
           },
           {
             accessorKey: 'idExperiment',
             header: 'Found in Experiment(s)',
+            size: 240,
           },
           //end
       ],
@@ -275,6 +302,7 @@ const RadioSearchField = ({radioValue,
     const whichAntibodies = async (antibodyPayload: any) => {
         const whichAntibodiesRes = await axios.post(`${URL}/api/whichantibodies`, antibodyPayload)
         const whichAntibodiesData = whichAntibodiesRes.data
+        if (typeof whichAntibodiesData === "string") return whichAntibodiesData   // nothing found: only a message
         // Renaming the "idExperiment_used" to "idExperiment" since it messes up the columns
         // Rename the key "idExperiment_used" to "idExperiment"
         whichAntibodiesData["idExperiment"] = whichAntibodiesData["idExperiment_used"];
@@ -286,6 +314,7 @@ const RadioSearchField = ({radioValue,
     const whichCellTypes = async (cellTypesPayload: any) => {
         const whichCellTypesRes = await axios.post(`${URL}/api/whichcelltypes`, cellTypesPayload)
         const whichCellTypesData = whichCellTypesRes.data
+        if (typeof whichCellTypesData === "string") return whichCellTypesData   // nothing found: only a message
         whichCellTypesData["idExperiment"] = whichCellTypesData["idExperiment_used"];
         delete whichCellTypesData["idExperiment_used"];
         return whichCellTypesData

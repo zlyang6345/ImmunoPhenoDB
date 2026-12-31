@@ -16,7 +16,6 @@ from .engine import (
     plot_celltypes,
     get_experiments,
     which_antibodies,
-    which_celltypes,
     which_experiments,
     get_tissues,
     downsample_reference_table,
@@ -30,6 +29,7 @@ from .engine import (
     get_all_experiments,
     decision_tree_reference_table
 )
+from .cell_type_search import which_celltypes
 from .database_overview import database_fingerprint, database_overview
 from .ontology_page import ontology_page
 
