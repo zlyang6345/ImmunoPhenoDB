@@ -381,6 +381,57 @@ def gating_steps(values: pd.DataFrame, conditions: list) -> tuple:
     return steps, passed
 
 
+def tree_nodes(tree, data: pd.DataFrame, values: pd.DataFrame, labels: pd.Series, class_ids: list) -> list:
+    """Every node of a fitted (and pruned) tree, with the gating plots that lead to it.
+
+    Parameters
+    ----------
+    tree : DecisionTreeClassifier, its classes_ are the original labels
+    data : pd.DataFrame, (n_cells, n_antibodies), the values used to fit the tree (DEFAULT_SHIFT subtracted)
+    values : pd.DataFrame, (n_cells, n_antibodies), the same cells in normal values
+    labels : pd.Series, (n_cells,), class of every cell
+    class_ids : list of str, (n_classes,), order of the classes in the answer
+
+    Returns
+    -------
+    list of dict, (n_nodes,), every node after its parent, the first one is the root (all cells)
+        parent     : int or None, position in this list
+        split      : the last condition, {antibody, above, upTo}: what separates the node from its sibling. None = root
+        conditions : all conditions from the root to the node, from _shorten_path()
+        steps, passed : from gating_steps(); passed as a list, (n_cells,)
+        cells      : list of int, (n_classes,), cells of each class in the node
+        class      : class id of an end point (a gate), None = the tree goes on
+        purity, yield : of an end point, from _purity_and_yield(); None = the tree goes on
+    """
+    fitted = tree.tree_
+    metrics = _purity_and_yield(tree, data, labels)
+    is_in_node = tree.decision_path(data).toarray().astype(bool)                     # (n_cells, all nodes)
+    is_class = np.array([np.asarray(labels) == class_id for class_id in class_ids])  # (n_classes, n_cells)
+
+    nodes = []
+    waiting = [(0, None, [])]                       # (node id in the tree, position of the parent, path from the root)
+    while waiting:
+        node_id, parent, path = waiting.pop()
+        is_end = _is_leaf(fitted, node_id)
+        purity, share_found = metrics[node_id] if is_end else (None, None)
+        conditions = _shorten_path(path)
+        steps, passed = gating_steps(values, conditions)
+        nodes.append({
+            "parent": parent, "split": _shorten_path(path[-1:])[0] if path else None,
+            "conditions": conditions, "steps": steps, "passed": passed.tolist(),
+            "cells": (is_class & is_in_node[:, node_id]).sum(axis=1).tolist(),
+            "class": str(tree.classes_[np.argmax(fitted.value[node_id])]) if is_end else None,
+            "purity": purity, "yield": share_found})
+        if not is_end:
+            position = len(nodes) - 1
+            antibody = tree.feature_names_in_[fitted.feature[node_id]]
+            threshold = float(fitted.threshold[node_id]) + DEFAULT_SHIFT             # in normal values
+            # The last one added is the next one visited: the cells above the threshold come first
+            waiting.append((fitted.children_left[node_id], position, path + [(antibody, "<=", threshold)]))
+            waiting.append((fitted.children_right[node_id], position, path + [(antibody, ">", threshold)]))
+    return nodes
+
+
 # ================================================================ the website: sampled cells
 def load_panel_cells(content: bytes) -> dict:
     """Read the server's sample of cells (GET /api/panelcells; ImmunoPhenoDB, flask-api/app/panel_cells.py).
@@ -513,8 +564,8 @@ def design_panel(cells: dict, target_ids: list, background_ids: list = (), tissu
                        importance (the shares add up to 1), measured (share of the cells with a measured value)
         "classes"    : list of dict: id (CL id or "Other"), label, cells (used cells)
         "levels"     : [[mean value of the class]], (n_antibodies, n_classes)
-        "gates"      : list of dict, highest yield first: class (id), purity, yield, cells, conditions (_shorten_path()),
-                       steps and passed (gating_steps(); passed as a list, (n_cells,))
+        "nodes"      : the decision tree, from tree_nodes()
+        "gates"      : list of int, positions in "nodes" of the end points, highest yield first
         "cells"      : the used cells, for the gating plots: class ([position in "classes"], (n_cells,)) and
                        values ([[value]], (n_antibodies, n_cells))
         "candidates" : int, antibodies that the tree could choose from
@@ -539,31 +590,22 @@ def design_panel(cells: dict, target_ids: list, background_ids: list = (), tissu
     if tree is None:
         raise ValueError(f"No panel with up to {panel_size} antibodies was found. Try another number of antibodies.")
     _prune_tree(tree.tree_)
-    metrics, leaf_of_cell = _purity_and_yield(tree, data, label), tree.apply(data)
 
     class_ids = [*[cl_id for cl_id in target_ids], OTHER]
     importance = feature_importance(tree)["importance"]
-    ids_of_name = {name: [part.split(" (")[0] for part in name.split("_AB_")] for name in importance.index}
+    # Which columns each merged name stands for. Not read from the name: an id can also look like "LOCAL_IgA"
+    column_groups = ([[column] for column in reference.columns] if antibody_groups is None
+                     else _get_column_groups(antibody_groups, reference))
+    columns_of_name = {"_".join(group): group for group in column_groups}
     antibodies = []
     for name, share in importance.items():
-        ids = [part if part.startswith("AB_") else f"AB_{part}" for part in ids_of_name[name]]
-        columns = [column for column in reference.columns if column.split(" (")[0] in ids]
+        columns = columns_of_name[name]
         antibodies.append({
-            "name": name, "ids": ids, "target": columns[0].split(" (", 1)[1][:-1], "importance": float(share),
+            "name": name, "ids": [column.split(" (")[0] for column in columns], "target": columns[0].split(" (", 1)[1][:-1], "importance": float(share),
             "measured": float(reference.loc[prepared.index, columns].notna().any(axis=1).mean())})
 
-    gates = []
-    for path in _get_leaf_paths(tree.tree_, tree.feature_names_in_, tree.classes_):
-        *conditions, class_text, node_text = path
-        node = int(node_text.removeprefix("node: "))
-        purity, share_found = metrics[node]
-        # The thresholds in the page's normal values: without the shift
-        conditions = _shorten_path(
-            [(antibody, sign, float(threshold) + DEFAULT_SHIFT) for antibody, sign, threshold in conditions])
-        steps, passed = gating_steps(prepared, conditions)
-        gates.append({"class": class_text.removeprefix("class: "), "purity": purity, "yield": share_found,
-                      "cells": int((leaf_of_cell == node).sum()), "conditions": conditions,
-                      "steps": steps, "passed": passed.tolist()})
+    nodes = tree_nodes(tree, data, prepared, label, class_ids)
+    end_points = [position for position, node in enumerate(nodes) if node["class"] is not None]
 
     means = prepared.groupby("idCL")[list(importance.index)].mean()                    # (n_classes, panel_size)
     return {
@@ -571,7 +613,8 @@ def design_panel(cells: dict, target_ids: list, background_ids: list = (), tissu
         "classes": [{"id": class_id, "label": "Background" if class_id == OTHER else cells["families"][class_id][0],
                      "cells": int((label == class_id).sum())} for class_id in class_ids],
         "levels": [[float(means.loc[class_id, name]) for class_id in class_ids] for name in importance.index],
-        "gates": sorted(gates, key=lambda gate: -gate["yield"]),
+        "nodes": nodes,
+        "gates": sorted(end_points, key=lambda position: -nodes[position]["yield"]),
         "cells": {"class": [class_ids.index(class_id) for class_id in label],
                   "values": [prepared[name].round(2).tolist() for name in importance.index]},
         "candidates": data.shape[1],

@@ -14,15 +14,24 @@ export interface PanelAntibody {
 }
 export interface PanelClass { id: string; label: string; cells: number }        // id: CL id, or "Other" = background
 export interface GateCondition { antibody: string; above: number | null; upTo: number | null }
-export interface PanelGate { class: string; purity: number; yield: number; cells: number; conditions: GateCondition[]
-  steps: GateCondition[][]     // the gating plots: one or two antibodies each
+/** A node of the decision tree. An end point (class is not null) is a suggested gate. */
+export interface PanelNode {
+  parent: number | null        // position in Panel.nodes; null = the root, with all cells
+  split: GateCondition | null  // the last condition: separates the node from its sibling
+  conditions: GateCondition[]  // all conditions from the root to the node
+  steps: GateCondition[][]     // its gating plots: one or two antibodies each
   passed: number[]             // steps passed by each cell, (n_cells,): plot k shows the cells with passed >= k
+  cells: number[]              // cells of each class, (n_classes,)
+  class: string | null         // cell type of an end point; purity and yield belong to it
+  purity: number | null
+  yield: number | null
 }
 export interface Panel {
   antibodies: PanelAntibody[]
   classes: PanelClass[]
   levels: number[][]           // mean value, (n_antibodies, n_classes)
-  gates: PanelGate[]
+  nodes: PanelNode[]           // the decision tree, every node after its parent
+  gates: number[]              // positions of the end points in nodes, highest yield first
   cells: { class: number[]; values: number[][] }   // used cells: position in classes, (n_cells,); (n_antibodies, n_cells)
   candidates: number           // antibodies the model could choose from
 }

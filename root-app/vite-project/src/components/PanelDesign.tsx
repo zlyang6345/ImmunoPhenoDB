@@ -5,13 +5,14 @@ import {
 } from '@mui/material'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 
+import { conditionText, percent } from './DecisionTree'
 import GatingPlot from './GatingPlot'
 import PlotlyChart, { axis, COLORS } from './overview/PlotlyChart'
 import { CellTypePicker, TissuePicker } from './pickers/Pickers'
 import { InfoNote, PageBody, PageHeader, SectionCard } from './ui/PageParts'
 import { useRunReminder } from './ui/RunReminder'
 import { TABLE_STYLE } from './ui/tableStyle'
-import { type Panel, type PanelAntibody, type PanelGate, designPanel, MERGE_OPTIONS, preparePanel } from '../panel/panelModel'
+import { type Panel, type PanelAntibody, type PanelNode, designPanel, MERGE_OPTIONS, preparePanel } from '../panel/panelModel'
 import { readPageQuery } from '../pageQuery'
 
 /*
@@ -28,13 +29,6 @@ const HEATMAP_ROW_HEIGHT = 30           // px per antibody
 const HEATMAP_COLOURS = [[0, '#ffffff'], [1, '#8f8f8f']]   // light to dark; dark text stays readable on all of it
 const CLASS_NAME_WIDTH = 18             // characters per line of a column name
 
-/** Share (0 to 1) as text. Only a share of exactly 0 or 1 is shown as 0% or 100%. */
-function percent(share: number): string {
-  if (share > 0 && share < 0.01) return '< 1%'
-  if (share < 1 && share > 0.99) return '> 99%'
-  return `${Math.round(share * 100)}%`
-}
-
 /** Break a name into lines for a chart axis. */
 const wrap = (text: string) => text.split(' ').reduce((lines: string[], word) => {
   const last = lines[lines.length - 1]
@@ -48,14 +42,7 @@ function shortNames(antibodies: PanelAntibody[]): Map<string, string> {
     name, targets.filter((other) => other === target).length > 1 ? `${target} (${ids[0]})` : target]))
 }
 
-/** Text of a gate, e.g. "CD19 > 9.2 and CD2 ≤ 8.4". */
-const gateText = (gate: PanelGate, names: Map<string, string>) => gate.conditions.map(({ antibody, above, upTo }) => {
-  const name = names.get(antibody) ?? antibody
-  if (above !== null && upTo !== null) return `${above.toFixed(1)} < ${name} ≤ ${upTo.toFixed(1)}`
-  return above !== null ? `${name} > ${above.toFixed(1)}` : `${name} ≤ ${upTo!.toFixed(1)}`
-}).join(' and ')
-
-/** Results: the panel, its mean values per cell type, and the gates. */
+/** Results: the panel, its mean values per cell type, the gates, and the decision tree with gating plots. */
 const PanelResults = ({ panel, wantedSize }: { panel: Panel; wantedSize: number }) => {
   const names = useMemo(() => shortNames(panel.antibodies), [panel])
   const labels = useMemo(() => new Map(panel.classes.map(({ id, label }) => [id, label])), [panel])
@@ -68,12 +55,14 @@ const PanelResults = ({ panel, wantedSize }: { panel: Panel; wantedSize: number 
     { accessorKey: 'measured', header: 'Measured', size: 120, Cell: ({ cell }) => percent(cell.getValue<number>()) },
   ], [panel])
 
-  const gateColumns = useMemo<MRT_ColumnDef<PanelGate>[]>(() => [
-    { id: 'class', header: 'Cell type', size: 200, accessorFn: (row) => labels.get(row.class) ?? row.class },
+  const gates = useMemo(() => panel.gates.map((node) => panel.nodes[node]), [panel])
+  const gateColumns = useMemo<MRT_ColumnDef<PanelNode>[]>(() => [
+    { id: 'class', header: 'Cell type', size: 200, accessorFn: (row) => labels.get(row.class!) },
     { accessorKey: 'purity', header: 'Purity', size: 90, Cell: ({ cell }) => percent(cell.getValue<number>()) },
     { accessorKey: 'yield', header: 'Yield', size: 90, Cell: ({ cell }) => percent(cell.getValue<number>()) },
-    { accessorKey: 'cells', header: 'Cells', size: 90, Cell: ({ cell }) => cell.getValue<number>().toLocaleString('en-US') },
-    { id: 'gate', header: 'Gate', size: 520, enableSorting: false, accessorFn: (row) => gateText(row, names) },
+    { id: 'cells', header: 'Cells', size: 90, accessorFn: (row) => row.cells.reduce((total, count) => total + count, 0), Cell: ({ cell }) => cell.getValue<number>().toLocaleString('en-US') },
+    { id: 'gate', header: 'Gate', size: 520, enableSorting: false,
+      accessorFn: (row) => row.conditions.map((condition) => conditionText(condition, names)).join(' and ') },
   ], [names, labels])
 
   const heatmap = useMemo(() => {
@@ -126,12 +115,12 @@ const PanelResults = ({ panel, wantedSize }: { panel: Panel; wantedSize: number 
             {panel.classes.map(({ label, cells }) => `${label}: ${cells.toLocaleString('en-US')}`).join(', ')}), so expect
             lower values on your own cells.
           </InfoNote>
-          <MaterialReactTable {...TABLE_STYLE} columns={gateColumns} data={panel.gates}
+          <MaterialReactTable {...TABLE_STYLE} columns={gateColumns} data={gates}
             initialState={{ pagination: { pageSize: 10, pageIndex: 0 } }} />
         </Stack>
       </SectionCard>
 
-      <GatingPlot panel={panel} names={names} gateText={(gate) => gateText(gate, names)} />
+      <GatingPlot panel={panel} names={names} />
     </>
   )
 }
