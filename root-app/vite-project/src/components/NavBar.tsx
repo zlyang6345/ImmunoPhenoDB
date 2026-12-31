@@ -11,10 +11,13 @@ Top bar of every page (minimal): logo + word mark, the site's pages (the current
 external links (Documentation, GitHub) on the right. Below 900 px the links move into a menu button.
 */
 
+// First what the database holds, then the tools that compute something from it
 const PAGES = [
   { label: 'Home', href: '/' },
+  { label: 'Experiments', href: '/experiments' },
   { label: 'Cell Ontology', href: '/ontology' },
-  { label: 'Search', href: '/search' },
+  { label: 'Marker search', href: '/search' },
+  { label: 'Panel design', href: '/panel' },
 ];
 const EXTERNAL = [
   { label: 'Documentation', href: 'https://immunopheno.readthedocs.io/en/main/index.html' },

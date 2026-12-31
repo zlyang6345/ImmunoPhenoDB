@@ -25,9 +25,9 @@ from pathlib import Path
 
 import mysql.connector  # mysql-connector-python
 import numpy as np
-import redis
 
-from .database_overview import CACHE_SECONDS, FINGERPRINT_QUERY, redis_client
+from .cached_build import cached_build
+from .database_overview import CACHE_SECONDS, FINGERPRINT_QUERY
 from .engine import _config
 
 ASSETS_FILE = Path(__file__).resolve().parent / "ontology_assets.json.gz"
@@ -219,14 +219,6 @@ def _build_page(cursor, assets: dict) -> bytes:
     return gzip.compress(page.encode("utf-8"), mtime=0)          # mtime=0: same page, same bytes
 
 
-def _saved_page(cache_key: str) -> bytes | None:
-    """The finished page of this database state, or None (also when Redis does not answer)."""
-    try:
-        return redis_client.get(cache_key)
-    except redis.RedisError:
-        return None
-
-
 def ontology_page() -> bytes:
     """The Cell Ontology page of the database as it is now: the finished copy, or built anew after a change.
 
@@ -242,30 +234,7 @@ def ontology_page() -> bytes:
         cursor = connection.cursor()
         cursor.execute(FINGERPRINT_QUERY)                        # ~0.1 s
         cache_key = f"{PAGE_CACHE_PREFIX}{assets_version}:{cursor.fetchone()[0]}"
-        page = _saved_page(cache_key)
-        if page is not None:
-            return page
-
-        # Several visitors may arrive right after a change: one builds, the others wait and take its page
-        lock = redis_client.lock(f"{cache_key}:lock", timeout=BUILD_LOCK_SECONDS, blocking_timeout=BUILD_LOCK_SECONDS)
-        try:
-            is_locked = lock.acquire()
-        except redis.RedisError:
-            is_locked = False                                    # no Redis: every visitor builds
-        try:
-            page = _saved_page(cache_key)
-            if page is None:
-                page = _build_page(cursor, read_assets(packed_assets))
-                try:
-                    redis_client.set(cache_key, page, ex=CACHE_SECONDS)
-                except redis.RedisError:
-                    pass                                         # the page is still correct without a cache
-        finally:
-            if is_locked:
-                try:
-                    lock.release()
-                except redis.RedisError:
-                    pass                                         # the lock ends by itself (BUILD_LOCK_SECONDS)
-        return page
+        return cached_build(cache_key, lambda: _build_page(cursor, read_assets(packed_assets)),
+                            CACHE_SECONDS, BUILD_LOCK_SECONDS)
     finally:
         connection.close()

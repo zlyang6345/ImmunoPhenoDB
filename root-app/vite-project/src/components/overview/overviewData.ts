@@ -102,7 +102,7 @@ export interface AntibodyCount extends Antibody {
 export interface CellLineageFile {
   release: string;                             // CL release, e.g. "2026-11-13"
   lineages: { name: string; roots: string[] }[];   // (n_lineages,), the order of precedence
-  lineage_of: Record<string, string>;          // CL id -> lineage name, (133,)
+  lineage_of: Record<string, string>;          // CL id -> lineage name, every term of the release
 }
 
 /** One bar of the "Cell types per lineage" chart. */

@@ -16,7 +16,11 @@ import {idCLs,
         antibodiesTable,
         databaseOverview,
         databaseFingerprint,
+        cellTypeList,
         ontologyPage,
+        panelCells,
+        searchModel,
+        searchBoxes,
         antibodyPanelReference,
         findAbsWeb,
         plotAbsWeb,
@@ -34,7 +38,11 @@ router.get('/databasestatistics', databaseStatistics)
 router.get('/antibodiestable', antibodiesTable)
 router.get('/databaseoverview', databaseOverview)
 router.get('/databasefingerprint', databaseFingerprint)
+router.get('/celltypelist', cellTypeList)
 router.get('/ontologypage', ontologyPage)
+router.get('/panelcells', panelCells)
+router.get('/searchmodel', searchModel)
+router.get('/searchboxes', searchBoxes)
 
 router.post('/findabs', findAbs)
 router.post('/plotabs', plotAbs)

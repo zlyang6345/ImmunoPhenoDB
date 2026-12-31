@@ -1,7 +1,9 @@
 /*
-The Search page's access to the search model. The model itself is Python, from the immunopheno package, and runs in the
+The Marker search page's access to the search model. The model itself is Python, from the immunopheno package, and runs in the
 visitor's browser (searchWorker.ts). There is no second version of it here: this file only passes requests on.
 */
+
+import { pythonClient } from '../python/pythonClient'
 
 export type ResultRow = Record<string, string | number | null>
 
@@ -9,38 +11,7 @@ export interface BoxStatistics { mean: number; q1: number; median: number; q3: n
 export type AntibodyBox = BoxStatistics & { id: string; idAntibody: string; group: 'Target' | 'Background' }
 export type CellTypeBox = BoxStatistics & { id: string; idCL: string }
 
-interface Answer<T> { value?: T; message?: string }          // message = why there is no value, for the visitor
-interface Request { resolve: (result: any) => void; reject: (error: Error) => void }
-
-let worker: Worker | null = null
-let lastId = 0
-const waiting = new Map<number, Request>()
-
-function getWorker(): Worker {
-  if (worker) return worker
-  worker = new Worker(new URL('./searchWorker.ts', import.meta.url), { type: 'module' })
-  worker.onmessage = ({ data: { id, result, error } }) => {
-    const request = waiting.get(id)
-    waiting.delete(id)
-    if (error) request?.reject(new Error(error))
-    else request?.resolve(result)
-  }
-  worker.onerror = (event) => {                              // the worker itself could not start: a new one next time
-    waiting.forEach((request) => request.reject(new Error(event.message || 'the search worker did not start')))
-    waiting.clear()
-    worker = null
-  }
-  return worker
-}
-
-/** Run a function of search_model.py (its data arguments are added by the worker). */
-function callPython<T>(name: string, ...args: unknown[]): Promise<Answer<T>> {
-  return new Promise((resolve, reject) => {
-    lastId += 1
-    waiting.set(lastId, { resolve, reject })
-    getWorker().postMessage({ id: lastId, name, args })
-  })
-}
+const callPython = pythonClient(() => new Worker(new URL('./searchWorker.ts', import.meta.url), { type: 'module' }))
 
 /** Download and start Python ahead of the first search, so that the search itself is fast. */
 export const prepareSearch = () => callPython('start')

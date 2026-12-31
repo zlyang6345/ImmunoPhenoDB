@@ -14,10 +14,10 @@ Model, fitted once per antibody (linear mixed effects model, REML):
 It needs only the number of cells, the sum and the sum of squares per antibody, experiment and cell type, not the
 single cells. All antibodies are fitted at once: arrays are (n_models, n_experiments).
 
-    data = load_model_data(...)                    totals, from search_model.json.gz
+    data = load_model_data(...)                    totals, from GET /api/searchmodel
     rows = find_antibodies(data, ["CL:0000787"], ["BTO:0001025"])
     rows = find_cell_types(data, "AB_2734256", ["BTO:0001025"])
-    boxes = load_box_data(...)                     cells per value range, from search_boxes.json.gz (box plots)
+    boxes = load_box_data(...)                     cells per value range, from GET /api/searchboxes (box plots)
 """
 
 import gzip
@@ -41,15 +41,16 @@ def _read_json(content: bytes) -> dict:
 
 
 def load_model_data(content: bytes) -> dict:
-    """Read search_model.json.gz.
+    """Read the server's totals (GET /api/searchmodel; ImmunoPhenoDB, flask-api/app/search_totals.py).
 
     Parameters
     ----------
-    content : bytes, the file
+    content : bytes, the server's answer (json, also gzip-compressed)
 
     Returns
     -------
     dict
+        "database"     : str, fingerprint of the database that the totals come from
         "experiments"  : [[idExperiment, idBTO]], (n_experiments,)
         "cell_types"   : [[idCL, label]], (n_cell_types,)
         "antibodies"   : [[idAntibody, abTarget]], (n_antibodies,)
@@ -68,15 +69,16 @@ def load_model_data(content: bytes) -> dict:
 
 
 def load_box_data(content: bytes) -> dict:
-    """Read search_boxes.json.gz.
+    """Read the server's counts of cells per value range (GET /api/searchboxes).
 
     Parameters
     ----------
-    content : bytes, the file: "boxes" = {"antibody,cell type": [min, max, bin, cells, bin, cells, ...]}
+    content : bytes, the server's answer: "boxes" = {"antibody,cell type": [min, max, bin, cells, bin, cells, ...]}
 
     Returns
     -------
     dict
+        "database"  : str, fingerprint of the database that the counts come from
         "bin_width" : float; bin 0 = the value 0, bin b = values in ((b - 1) * bin_width, b * bin_width]
         "antibody", "cell_type", "min", "max" : np.ndarray, (n_boxes,)
         "box", "bin", "cells" : np.ndarray, (n_bins_in_all_boxes,); "box" = position in the arrays above
@@ -86,7 +88,7 @@ def load_box_data(content: bytes) -> dict:
     boxes = list(data["boxes"].values())
     lengths = np.array([(len(box) - 2) // 2 for box in boxes], dtype=int)
     pairs = np.array(list(chain.from_iterable(box[2:] for box in boxes)), dtype=int).reshape(-1, 2)
-    return {"bin_width": data["bin_width"], "antibody": keys[:, 0], "cell_type": keys[:, 1],
+    return {"database": data.get("database"), "bin_width": data["bin_width"], "antibody": keys[:, 0], "cell_type": keys[:, 1],
             "min": np.array([box[0] for box in boxes]), "max": np.array([box[1] for box in boxes]),
             "box": np.repeat(np.arange(len(boxes)), lengths), "bin": pairs[:, 0], "cells": pairs[:, 1]}
 

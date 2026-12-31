@@ -15,7 +15,7 @@ export const BRAND = {
   soft: '#f6f6f6',            // quiet surfaces (notes, hover, selected)
   page: '#ffffff',
   surface: '#ffffff',
-  blue: '#257de0',            // theme 'secondary' (not used by the pages)
+  blue: '#257de0',            // theme 'secondary'; highlighted cells of the gating plot
 };
 
 export const FONT_FAMILY =

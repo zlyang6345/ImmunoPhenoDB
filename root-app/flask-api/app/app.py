@@ -14,7 +14,6 @@ from .engine import (
     plot_antibodies,
     get_celltypes,
     plot_celltypes,
-    get_experiments,
     which_antibodies,
     which_experiments,
     get_tissues,
@@ -29,9 +28,12 @@ from .engine import (
     get_all_experiments,
     decision_tree_reference_table
 )
-from .cell_type_search import which_celltypes
+from .cell_type_search import cell_type_list, which_celltypes
 from .database_overview import database_fingerprint, database_overview
+from .experiment_search import find_experiments
 from .ontology_page import ontology_page
+from .panel_cells import panel_cells
+from .search_totals import search_box_data, search_model_data
 
 @app.route('/idcls', methods=['GET'])
 def idcls():
@@ -152,9 +154,10 @@ def findexperiments():
     if 'idBTO' in res_dict_keys: 
         idBTO_filter = res_dict['idBTO']
 
-    result_df = get_experiments(ab_id=antibodies,
-                                idCL=idCL_filter,
-                                idBTO=idBTO_filter)
+    result_df = find_experiments(antibodies=antibodies,
+                                 cell_types=idCL_filter,
+                                 tissues=idBTO_filter,
+                                 match=res_dict.get('match', 'any'))
     
     if isinstance(result_df, str):
         return result_df
@@ -175,6 +178,11 @@ def whichantibodies():
     else:
         result_json = result_df.to_json()
         return result_json
+
+# Every cell type that can be searched, for the pickers of the website
+@app.route('/celltypelist', methods=['GET'])
+def celltypelist():
+    return jsonify(cell_type_list())
 
 @app.route('/whichcelltypes', methods=['POST'])
 def whichcelltypes():
@@ -369,6 +377,25 @@ def ontologypage():
     response = app.response_class(ontology_page(), mimetype='text/html')
     response.headers['Content-Encoding'] = 'gzip'
     return response
+
+def gzip_json_response(content):
+    # `content`: json that is gzip-compressed already
+    response = app.response_class(content, mimetype='application/json')
+    response.headers['Content-Encoding'] = 'gzip'
+    return response
+
+# Data for the computations on the user's computer, from the database as it is now; rebuilt by itself after a change
+@app.route('/searchmodel', methods=['GET'])
+def searchmodel():
+    return gzip_json_response(search_model_data())
+
+@app.route('/searchboxes', methods=['GET'])
+def searchboxes():
+    return gzip_json_response(search_box_data())
+
+@app.route('/panelcells', methods=['GET'])
+def panelcells():
+    return gzip_json_response(panel_cells())
 
 @app.route('/experiments', methods=['GET'])
 def experiments():

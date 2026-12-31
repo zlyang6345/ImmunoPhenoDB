@@ -89,6 +89,19 @@ def parent_types() -> dict[str, list]:
             for cl_id, family in sorted(families.items()) if cl_id not in cells}
 
 
+def cell_type_list() -> list[dict]:
+    """Every cell type that can be searched, parent types included, for the pickers of the website.
+
+    Returns
+    -------
+    list of dict, (n_types,), by name: idCL, label, nCells (subtypes included), nSubtypes
+    """
+    families, cells = read_cell_types()
+    types = [{"idCL": cl_id, "label": family["label"], "nCells": sum(sum(cells[m].values()) for m in family["members"]),
+              "nSubtypes": len(family["members"] - {cl_id})} for cl_id, family in families.items()]
+    return sorted(types, key=lambda cell_type: cell_type["label"].lower())
+
+
 def _words(text: str) -> list[str]:
     """Lower-case words of a name or a search phrase: "CD4-positive T cell" -> ["cd4", "positive", "t", "cell"]."""
     return [word for word in re.split(r"\W+", text.lower()) if word]

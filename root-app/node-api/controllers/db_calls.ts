@@ -129,6 +129,21 @@ export const antibodiesTable = async(req: any, res: Response) => {
 }
 
 
+// Every cell type that can be searched (names, numbers of cells), for the pickers of the website
+export const cellTypeList = async(req: any, res: Response) => {
+    try{
+        const flask_celltypelist = await axios.get(`${system_URL}/celltypelist`)
+        res.set('Cache-Control', 'no-store')
+        res.status(200).send(flask_celltypelist.data)
+    }
+    catch (error) {
+        if (error) {
+            console.log(error)
+            res.status(400).send("Bad request. Error with cellTypeList server request.")
+        }
+    }
+}
+
 // Fingerprint of the live database: the website compares it with the one stored with its data files.
 export const databaseFingerprint = async(req: any, res: Response) => {
     try{
@@ -160,6 +175,24 @@ export const ontologyPage = async(req: any, res: Response) => {
         }
     }
 }
+
+// Data for the computations in the browser, built by flask from the database as it is now. Passed on as ontologyPage does.
+const passOnData = (endpoint: string) => async(req: any, res: Response) => {
+    try{
+        const flask_data = await axios.get(`${system_URL}/${endpoint}`, {responseType: 'arraybuffer', decompress: false})
+        res.set({'Content-Type': 'application/json; charset=utf-8', 'Content-Encoding': 'gzip', 'Cache-Control': 'no-cache'})
+        res.status(200).send(flask_data.data)
+    }
+    catch (error) {
+        if (error) {
+            console.log(error)
+            res.status(400).send(`Bad request. Error with ${endpoint} server request.`)
+        }
+    }
+}
+export const searchModel = passOnData('searchmodel')    // Marker search: totals of all cells
+export const searchBoxes = passOnData('searchboxes')    // Marker search: box plots
+export const panelCells = passOnData('panelcells')      // Panel design: sampled cells
 
 // Summary of the whole database for the "Database contents" page (cached in Redis by flask).
 // ?refresh=true is passed on: flask then builds the summary anew.

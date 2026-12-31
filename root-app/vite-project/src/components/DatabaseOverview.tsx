@@ -9,7 +9,7 @@ import {
 import PlotlyLoad from './PlotlyLoad';
 import { HeroStat, PageBody, PageHeader, SectionCard, SectionTitle } from './ui/PageParts';
 import { TABLE_STYLE } from './ui/tableStyle';
-import { dataStatus } from '../dataStatus';
+import { ReferenceLinks } from './ui/ReferenceLinks';
 import { versionedUrl } from '../versionedUrl';
 import PlotlyChart, { axis, COLORS } from './overview/PlotlyChart';
 import {
@@ -69,10 +69,9 @@ const DatabaseOverview = () => {
     axios.get(`${URL}/api/databaseoverview`)
       .then((response) => setOverview(response.data))
       .catch((error) => setLoadError(String(error)));
-    // Lineages: a static file of the website; without it, or when it is not of the current database, the page still
-    // works and only the lineage chart is left out
-    dataStatus()
-      .then((status) => (status === 'current' ? versionedUrl(LINEAGE_FILE) : Promise.reject(new Error(status))))
+    // Lineages: a static file with every Cell Ontology term, so it fits every state of the database; without it, only
+    // the lineage chart is left out
+    versionedUrl(LINEAGE_FILE)
       .then((url) => axios.get(url))
       .then((response) => setLineageFile(response.data))
       .catch(() => setLineageFile(null));
@@ -220,13 +219,7 @@ const DatabaseOverview = () => {
     {
       id: 'reference', header: 'Reference', enableSorting: false,
       accessorFn: (row) => `${row.pmid ?? ''} ${row.doi ?? ''}`,
-      // pmid 0 / empty doi = none; a ternary, not &&: `0 && ...` would print the 0
-      Cell: ({ row }) => (
-        <Stack direction="row" spacing={1}>
-          {row.original.pmid ? <Link href={`https://pubmed.ncbi.nlm.nih.gov/${row.original.pmid}`} target="_blank" rel="noreferrer">PubMed</Link> : null}
-          {row.original.doi ? <Link href={`https://doi.org/${row.original.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '')}`} target="_blank" rel="noreferrer">DOI</Link> : null}
-        </Stack>
-      ),
+      Cell: ({ row }) => <ReferenceLinks pmid={row.original.pmid} doi={row.original.doi} />,
     },
   ], []);
 
@@ -302,7 +295,7 @@ const DatabaseOverview = () => {
           proteotranscriptomic datasets (CITE-seq, Abseq, REAP-seq). The ImmunoPheno database holds their structured,
           harmonized data. This web application lets you query it without installing
           the <Link href="https://github.com/CamaraLab/ImmunoPheno">ImmunoPheno</Link> Python package, to find antibodies
-          that mark specific cell populations for your panel. To begin, go to <Link href="/search">Search</Link> and
+          that mark specific cell populations for your panel. To begin, go to <Link href="/search">Marker search</Link> and
           look up antibodies or cell types; browse every annotated cell type on the <Link href="/ontology">Cell Ontology</Link>.
         </>}
       >

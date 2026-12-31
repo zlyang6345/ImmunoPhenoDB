@@ -8,9 +8,11 @@ import ModelResultsPlot from './ModelResultsPlot';
 
 import { Box, Grid, Stack } from '@mui/material';
 import { InfoNote, PageBody, PageHeader, SectionCard, StepNumber } from './ui/PageParts';
+import { cellTypeOptions } from '../databaseLists';
+import { readPageQuery } from '../pageQuery';
 
 /*
-Search page (/search): the linear mixed effects model of ImmunoPheno, in four steps (the cards are numbered):
+"Marker search" page (/search): the linear mixed effects model of ImmunoPheno, in four steps (the cards are numbered):
   1 Choose tissues (TissuesTable)   2 Search antibodies or cell types (RadioSearchField + SelectionTable)
   3 Your query (Cart: Clear, Run)   4 Results (ModelResultsTable), then the expression plot (ModelResultsPlot)
 The state below is shared by these components; only the layout of this page changed in 2026-12.
@@ -29,7 +31,9 @@ const MainPage = () => {
   // When radioValue = cell types, we are calling find_antibodies (given cell types)
 
   // Props for RadioSearchField.tsx
-  const [radioValue, setRadioValue] = useState("Antibodies");   // Radio button selection
+  const pageQuery = useMemo(readPageQuery, [])                   // cell types in the page's address (from the Cell Ontology page)
+  const hasPageQuery = pageQuery.target.length + pageQuery.background.length > 0
+  const [radioValue, setRadioValue] = useState(hasPageQuery ? "Cell Types" : "Antibodies");   // Radio button selection
   const [searchQuery, setSearchQuery] = useState("");           // Textfield query
   const [searchResults, setSearchResults] = useState([]);       // Rows in the selection table
   const [searchColumns, setSearchColumns] = useState<{ accessorKey: string; header: string }[]>([]);       // Column names in selection table
@@ -56,6 +60,16 @@ const MainPage = () => {
   const [backgroundRows, setBackgroundRows] = useState<any[]>([])
   const [modelBackground, setModelBackground] = useState<string[]>([])   // labels of the background of the results on screen
   const [modelMessage, setModelMessage] = useState("")                   // why the model gave no result (shown above the table)
+
+  // Put the cell types of the page's address into the query. This runs after SelectionTable has emptied it (on opening)
+  useEffect(() => {
+    if (!hasPageQuery) return
+    cellTypeOptions().then((options) => {
+      const rowsOf = (ids: string[]): any => options.filter((option) => ids.includes(option.idCL))
+      setSearchRowSelection(rowsOf(pageQuery.target))
+      setBackgroundRows(rowsOf(pageQuery.background))
+    }).catch((error) => console.error('Cell types of the address:', error))
+  }, [])
 
   // Props for Cart.tsx use the ones defined above
   const [modelPlotIsLoading, setModelPlotIsLoading] = useState(false) // load plot animation
@@ -214,7 +228,7 @@ interface CellTypeCart {
       {/* ---------- header: what the search does and its four steps ---------- */}
       <PageHeader
         compact
-        eyebrow="Search"
+        eyebrow="Marker search"
         title="Find antibodies and cell types"
         description={<>
           A linear mixed effects model finds antibodies that mark one or more cell populations (when you search by

@@ -7,13 +7,6 @@ import ClearAllIcon from '@mui/icons-material/ClearAll';
 import { 
     Button, 
     Box,
-    Checkbox,
-    Dialog,
-    DialogActions,
-    DialogContent,
-    DialogContentText,
-    DialogTitle,
-    FormControlLabel,
     Typography,
     Tooltip,
     IconButton,
@@ -25,7 +18,7 @@ import {
   
 import _ from 'underscore';
 import { antibodyBoxes, cellTypeBoxes, findAntibodies, findCellTypes, prepareSearch } from '../search/searchModel';
-import { DATA_STATUS_MESSAGE, dataStatus } from '../dataStatus';
+import { useRunReminder } from './ui/RunReminder';
 import { Delete } from '@mui/icons-material';
 import ReactGA from "react-ga4";
 
@@ -36,7 +29,7 @@ Actions, Antibody ID/Cell Ontology ID, and Antibody Target/Cell Type.
 There are two action buttons below the table, called "Clear" and "Run"
 "Clear" removes all rows in the table
 "Run" computes the model in the browser (the immunopheno package's Python model, search/searchWorker.ts), not on the server.
-A pop-up window says so first (RunReminder), and the model starts from there
+A pop-up window says so first (ui/RunReminder.tsx), and the model starts from there
 If antibodies are present, it finds the cell types they mark
 If cell types are present, it finds the antibodies that mark them
 
@@ -49,8 +42,6 @@ Without them the model compares the query with every other cell in the database.
 
 At least one antibody/cell type must be in the cart for either "Clear" or "Run" to be enabled
 */
-
-const HIDE_REMINDER_KEY = 'immunopheno-hide-run-reminder'   // sessionStorage: kept until the browser tab is closed
 
 /** Table of the chosen antibodies or cell types, with a "Delete" button per row.
 
@@ -81,37 +72,6 @@ const SelectedRowsTable = ({ columns, rows, onDelete }: { columns: any, rows: an
     )}
   />
 )
-
-/** Pop-up window before the model runs: where the computation happens, and when to use the package instead.
-
-Parameters: open, onCancel (close, do not run), onRun (gets true if the window should not be shown again) */
-const RunReminder = ({ open, onCancel, onRun }: { open: boolean, onCancel: () => void, onRun: (hideNextTime: boolean) => void }) => {
-  const [hideNextTime, setHideNextTime] = useState(false)
-  return (
-    <Dialog open={open} onClose={onCancel} maxWidth="xs" fullWidth aria-labelledby="run-reminder-title">
-      <DialogTitle id="run-reminder-title">The model runs on your computer</DialogTitle>
-      <DialogContent>
-        <DialogContentText sx={{ mb: 2 }}>
-          Due to limited server resources, the computation is done in your browser. The first run also downloads the data
-          (about 11MB).
-        </DialogContentText>
-        <DialogContentText sx={{ mb: 1 }}>
-          For heavier work, such as designing antibody panels, normalizing your data or annotating cells, use
-          the{' '}
-          <a href="https://immunopheno.readthedocs.io/" target="_blank" rel="noreferrer" style={{ color: 'inherit' }}>ImmunoPheno Python package</a>.
-        </DialogContentText>
-        <FormControlLabel
-          control={<Checkbox checked={hideNextTime} onChange={(event) => setHideNextTime(event.target.checked)} />}
-          label="Do not show this again during this visit"
-        />
-      </DialogContent>
-      <DialogActions sx={{ px: 3, pb: 2.5 }}>
-        <Button onClick={onCancel}>Cancel</Button>
-        <Button variant="contained" startIcon={<PlayArrowIcon />} onClick={() => onRun(hideNextTime)} autoFocus>Run model</Button>
-      </DialogActions>
-    </Dialog>
-  )
-}
 
 const Cart = ({cartData,
               cartColumns,
@@ -158,7 +118,6 @@ const Cart = ({cartData,
 
   // State to hide/show 'Run' button underneath the table
   const [runDisabled, setRunDisabled] = useState(false);
-  const [reminderOpen, setReminderOpen] = useState(false);   // the pop-up window before the model runs
 
   const AntibodyLMMColumns = [
       {
@@ -286,13 +245,6 @@ const Cart = ({cartData,
 
     const tissueIds = tissueRows.map((tissueRow: any) => tissueRow.idBTO)
     try {
-      // Only use the data files if they were built from the database as it is now
-      const status = await dataStatus()
-      if (status !== 'current') {
-        showMessageOnly(DATA_STATUS_MESSAGE[status])
-        return
-      }
-
       if (radioValue === "Cell Types") {
         const targetIds = cartData.map((cartRow: any) => cartRow.idCL)
         const backgroundIds = backgroundRows.map((backgroundRow: any) => backgroundRow.idCL)   // empty = every other cell
@@ -335,24 +287,13 @@ const Cart = ({cartData,
     }
   }
   
-  // Ask for the status when the page opens, so that "Run model" does not have to wait for it
-  useEffect(() => { dataStatus() }, [])
 
   // Start Python in the background with the first item of the query. A failure is reported by "Run model", which tries again
   const hasQuery = cartData.length > 0
   useEffect(() => { if (hasQuery) prepareSearch().catch(() => {}) }, [hasQuery])
 
   // "Run model" button: remind first, unless the visitor switched the reminder off
-  const handleRunClick = () => {
-    if (sessionStorage.getItem(HIDE_REMINDER_KEY)) handleRunLMM()
-    else setReminderOpen(true)
-  }
-
-  const handleReminderRun = (hideNextTime: boolean) => {
-    if (hideNextTime) sessionStorage.setItem(HIDE_REMINDER_KEY, 'true')
-    setReminderOpen(false)
-    handleRunLMM()
-  }
+  const [handleRunClick, reminder] = useRunReminder({ onRun: handleRunLMM, runLabel: 'Run model', downloadSize: '11MB' })
 
   const withoutRow = (rows: any[], index: number) => rows.filter((_row, i) => i !== index)
 
@@ -398,7 +339,7 @@ const Cart = ({cartData,
             />}
       </LayoutBox>}
 
-    <RunReminder open={reminderOpen} onCancel={() => setReminderOpen(false)} onRun={handleReminderRun} />
+    {reminder}
 
     {/* Clear on the left, Run (the main action) on the right */}
     <LayoutBox sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, mt: 1.5 }}>
